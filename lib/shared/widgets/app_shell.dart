@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../core/constants/app_spacing.dart';
@@ -38,6 +38,11 @@ class AppShell extends StatelessWidget {
       label: 'Ações',
       icon: Icons.task_alt_rounded,
       route: AppRoutes.actions,
+    ),
+    _NavigationItem(
+      label: 'Aprendizados',
+      icon: Icons.auto_stories_rounded,
+      route: AppRoutes.learningRecords,
     ),
     _NavigationItem(
       label: 'Histórico',
@@ -265,12 +270,16 @@ class _Brand extends StatelessWidget {
       children: [
         const Icon(Icons.layers_rounded, color: AppColors.primary, size: 30),
         const SizedBox(width: 10),
-        Text(
-          compact ? 'Agile Knowledge' : 'Agile Knowledge',
-          style: TextStyle(
-            color: compact ? AppColors.textPrimary : Colors.white,
-            fontSize: compact ? 18 : 20,
-            fontWeight: FontWeight.w700,
+        Expanded(
+          child: Text(
+            compact ? 'Agile Knowledge' : 'Agile Knowledge',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: compact ? AppColors.textPrimary : Colors.white,
+              fontSize: compact ? 18 : 20,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -339,3 +348,4 @@ class _NavigationItem {
   final IconData icon;
   final String route;
 }
+
