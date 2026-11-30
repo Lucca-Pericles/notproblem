@@ -1,4 +1,4 @@
-abstract final class AppRoutes {
+﻿abstract final class AppRoutes {
   static const dashboard = '/';
   static const signIn = '/entrar';
   static const signUp = '/criar-conta';
@@ -10,4 +10,5 @@ abstract final class AppRoutes {
   static const investigationReview = '/investigations/review';
   static const actions = '/actions';
   static const history = '/history';
+  static const learningRecords = '/learning-records';
 }

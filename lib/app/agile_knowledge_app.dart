@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/app_config.dart';
@@ -22,6 +22,9 @@ import '../features/investigations/data/supabase_five_whys_repository.dart';
 import '../features/investigations/domain/five_whys_repository.dart';
 import '../features/investigations/presentation/pages/investigation_page.dart';
 import '../features/investigations/presentation/pages/investigation_review_page.dart';
+import '../features/learning_records/data/supabase_learning_record_repository.dart';
+import '../features/learning_records/domain/learning_record_repository.dart';
+import '../features/learning_records/presentation/pages/learning_records_page.dart';
 import '../features/occurrences/presentation/pages/new_occurrence_page.dart';
 import '../features/occurrences/presentation/pages/occurrence_detail_page.dart';
 import '../features/occurrences/presentation/pages/occurrences_page.dart';
@@ -36,6 +39,7 @@ class AgileKnowledgeApp extends StatefulWidget {
     this.fiveWhysRepository,
     this.actionPlanRepository,
     this.actionFollowUpRepository,
+    this.learningRecordRepository,
     this.showEmailConfirmationNotification,
     super.key,
   });
@@ -45,6 +49,7 @@ class AgileKnowledgeApp extends StatefulWidget {
   final FiveWhysRepository? fiveWhysRepository;
   final ActionPlanRepository? actionPlanRepository;
   final ActionFollowUpRepository? actionFollowUpRepository;
+  final LearningRecordRepository? learningRecordRepository;
   final bool? showEmailConfirmationNotification;
 
   @override
@@ -57,6 +62,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
   FiveWhysRepository? _fiveWhysRepository;
   ActionPlanRepository? _actionPlanRepository;
   ActionFollowUpRepository? _actionFollowUpRepository;
+  LearningRecordRepository? _learningRecordRepository;
 
   @override
   void initState() {
@@ -69,6 +75,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
       _fiveWhysRepository = widget.fiveWhysRepository;
       _actionPlanRepository = widget.actionPlanRepository;
       _actionFollowUpRepository = widget.actionFollowUpRepository;
+      _learningRecordRepository = widget.learningRecordRepository;
     } else if (AppConfig.hasSupabaseCredentials) {
       _authController = AuthController(
         SupabaseAuthRepository(Supabase.instance.client),
@@ -84,6 +91,9 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
         Supabase.instance.client,
       );
       _actionFollowUpRepository = SupabaseActionFollowUpRepository(
+        Supabase.instance.client,
+      );
+      _learningRecordRepository = SupabaseLearningRecordRepository(
         Supabase.instance.client,
       );
     }
@@ -167,6 +177,9 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           fiveWhysRepository: _fiveWhysRepository,
           actionPlanRepository: _actionPlanRepository,
           actionFollowUpRepository: _actionFollowUpRepository,
+        ),
+      AppRoutes.learningRecords => LearningRecordsPage(
+          repository: _learningRecordRepository,
         ),
       AppRoutes.history => const HistoryPage(),
       _ => const DashboardPage(),
