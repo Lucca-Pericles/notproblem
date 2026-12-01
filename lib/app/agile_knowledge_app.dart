@@ -17,6 +17,9 @@ import '../features/auth/presentation/pages/sign_in_page.dart';
 import '../features/auth/presentation/pages/sign_up_page.dart';
 import '../features/auth/presentation/widgets/auth_scope.dart';
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
+import '../features/history/data/supabase_history_repository.dart';
+import '../features/history/domain/history_repository.dart';
+import '../features/history/presentation/pages/history_detail_page.dart';
 import '../features/history/presentation/pages/history_page.dart';
 import '../features/investigations/data/supabase_five_whys_repository.dart';
 import '../features/investigations/domain/five_whys_repository.dart';
@@ -40,6 +43,7 @@ class AgileKnowledgeApp extends StatefulWidget {
     this.actionPlanRepository,
     this.actionFollowUpRepository,
     this.learningRecordRepository,
+    this.historyRepository,
     this.showEmailConfirmationNotification,
     super.key,
   });
@@ -50,6 +54,7 @@ class AgileKnowledgeApp extends StatefulWidget {
   final ActionPlanRepository? actionPlanRepository;
   final ActionFollowUpRepository? actionFollowUpRepository;
   final LearningRecordRepository? learningRecordRepository;
+  final HistoryRepository? historyRepository;
   final bool? showEmailConfirmationNotification;
 
   @override
@@ -63,6 +68,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
   ActionPlanRepository? _actionPlanRepository;
   ActionFollowUpRepository? _actionFollowUpRepository;
   LearningRecordRepository? _learningRecordRepository;
+  HistoryRepository? _historyRepository;
 
   @override
   void initState() {
@@ -76,6 +82,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
       _actionPlanRepository = widget.actionPlanRepository;
       _actionFollowUpRepository = widget.actionFollowUpRepository;
       _learningRecordRepository = widget.learningRecordRepository;
+      _historyRepository = widget.historyRepository;
     } else if (AppConfig.hasSupabaseCredentials) {
       _authController = AuthController(
         SupabaseAuthRepository(Supabase.instance.client),
@@ -94,6 +101,9 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
         Supabase.instance.client,
       );
       _learningRecordRepository = SupabaseLearningRecordRepository(
+        Supabase.instance.client,
+      );
+      _historyRepository = SupabaseHistoryRepository(
         Supabase.instance.client,
       );
     }
@@ -181,7 +191,11 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
       AppRoutes.learningRecords => LearningRecordsPage(
           repository: _learningRecordRepository,
         ),
-      AppRoutes.history => const HistoryPage(),
+      AppRoutes.history => HistoryPage(repository: _historyRepository),
+      AppRoutes.historyDetail => HistoryDetailPage(
+          followUpId: settings.arguments as String? ?? '',
+          repository: _historyRepository,
+        ),
       _ => const DashboardPage(),
     };
 

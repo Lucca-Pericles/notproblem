@@ -73,6 +73,7 @@ void main() {
 
     expect(find.text('Informe o resultado observado.'), findsOneWidget);
     expect(find.text('Classifique o resultado.'), findsOneWidget);
+    expect(find.text('Registre o aprendizado.'), findsOneWidget);
     expect(followUps.updateCalls, 0);
 
     await tester.enterText(
@@ -84,12 +85,21 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Funcionou parcialmente').last);
     await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('lessonLearned')),
+      'Definir o revisor antes do início evita espera desnecessária.',
+    );
     await tester.ensureVisible(find.byKey(const Key('actionFollowUpSave')));
     await tester.tap(find.byKey(const Key('actionFollowUpSave')));
     await tester.pumpAndSettle();
 
     expect(followUps.current!.status, ActionFollowUpStatus.completed);
     expect(followUps.current!.outcome, ActionOutcome.partiallyWorked);
+    expect(
+      followUps.current!.lessonLearned,
+      'Definir o revisor antes do início evita espera desnecessária.',
+    );
+    expect(followUps.evaluateCalls, 1);
     expect(find.text('Resultado esperado'), findsWidgets);
     expect(find.text('Resultado observado'), findsOneWidget);
   });
@@ -118,7 +128,8 @@ void main() {
     expect(find.text('A primeira revisão começou no prazo.'), findsOneWidget);
   });
 
-  testWidgets('cancelamento remove a classificação anterior', (tester) async {
+  testWidgets('permite completar aprendizado de avaliação anterior',
+      (tester) async {
     final followUps = FakeActionFollowUpRepository();
     await followUps.getOrCreate(
       actionPlanId: plan.id,
@@ -137,17 +148,63 @@ void main() {
     );
     await _openFollowUp(tester, followUps);
 
-    await tester.ensureVisible(find.byKey(const Key('actionFollowUpStatus')));
-    await tester.tap(find.byKey(const Key('actionFollowUpStatus')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancelada').last);
-    await tester.pumpAndSettle();
+    final observed = tester.widget<TextFormField>(
+      find.byKey(const Key('observedResult')),
+    );
+    final lesson = tester.widget<TextFormField>(
+      find.byKey(const Key('lessonLearned')),
+    );
+    expect(observed.enabled, isFalse);
+    expect(lesson.enabled, isTrue);
+    expect(find.text('Registrar aprendizado'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('lessonLearned')),
+      'Definir o revisor antes do início evita atrasos.',
+    );
     await tester.ensureVisible(find.byKey(const Key('actionFollowUpSave')));
     await tester.tap(find.byKey(const Key('actionFollowUpSave')));
     await tester.pumpAndSettle();
 
-    expect(followUps.current!.status, ActionFollowUpStatus.cancelled);
-    expect(followUps.current!.outcome, isNull);
+    expect(followUps.evaluateCalls, 1);
+    expect(followUps.current!.isEvaluated, isTrue);
+  });
+
+  testWidgets('avaliação concluída fica somente leitura', (tester) async {
+    final followUps = FakeActionFollowUpRepository();
+    await followUps.getOrCreate(
+      actionPlanId: plan.id,
+      occurrenceId: occurrence.id,
+    );
+    final current = followUps.current!;
+    followUps.current = ActionFollowUp(
+      id: current.id,
+      actionPlanId: current.actionPlanId,
+      occurrenceId: current.occurrenceId,
+      status: ActionFollowUpStatus.completed,
+      observedResult: 'As revisões começaram no mesmo dia.',
+      outcome: ActionOutcome.worked,
+      createdAt: current.createdAt,
+      updatedAt: current.updatedAt,
+      lessonLearned: 'Definir o revisor antes do início evita atrasos.',
+    );
+    await _openFollowUp(tester, followUps);
+
+    final status = tester.widget<DropdownButtonFormField<ActionFollowUpStatus>>(
+      find.byKey(const Key('actionFollowUpStatus')),
+    );
+    final save = tester.widget<FilledButton>(
+      find.byKey(const Key('actionFollowUpSave')),
+    );
+    expect(status.onChanged, isNull);
+    expect(save.onPressed, isNull);
+    expect(followUps.current!.status, ActionFollowUpStatus.completed);
+    expect(followUps.current!.outcome, ActionOutcome.worked);
+    expect(find.text('Avaliação concluída'), findsOneWidget);
+    expect(
+      find.text('Definir o revisor antes do início evita atrasos.'),
+      findsOneWidget,
+    );
   });
 }
 
@@ -288,6 +345,7 @@ class FakeActionFollowUpRepository implements ActionFollowUpRepository {
   final notes = <ActionFollowUpNote>[];
   int createCalls = 0;
   int updateCalls = 0;
+  int evaluateCalls = 0;
   int addNoteCalls = 0;
 
   @override
@@ -329,6 +387,29 @@ class FakeActionFollowUpRepository implements ActionFollowUpRepository {
       outcome: outcome,
       createdAt: value.createdAt,
       updatedAt: value.updatedAt.add(const Duration(minutes: 1)),
+    );
+    return current!;
+  }
+
+  @override
+  Future<ActionFollowUp> evaluate({
+    required String followUpId,
+    required String observedResult,
+    required ActionOutcome outcome,
+    required String lessonLearned,
+  }) async {
+    evaluateCalls++;
+    final value = current!;
+    current = ActionFollowUp(
+      id: value.id,
+      actionPlanId: value.actionPlanId,
+      occurrenceId: value.occurrenceId,
+      status: ActionFollowUpStatus.completed,
+      observedResult: observedResult.trim(),
+      outcome: outcome,
+      createdAt: value.createdAt,
+      updatedAt: value.updatedAt.add(const Duration(minutes: 1)),
+      lessonLearned: lessonLearned.trim(),
     );
     return current!;
   }

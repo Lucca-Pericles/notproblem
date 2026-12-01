@@ -45,6 +45,7 @@ class ActionFollowUp {
     required this.outcome,
     required this.createdAt,
     required this.updatedAt,
+    this.lessonLearned,
   });
 
   final String id;
@@ -55,6 +56,10 @@ class ActionFollowUp {
   final ActionOutcome? outcome;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? lessonLearned;
+
+  bool get isEvaluated =>
+      status == ActionFollowUpStatus.completed && lessonLearned != null;
 }
 
 class ActionFollowUpNote {

@@ -10,5 +10,6 @@
   static const investigationReview = '/investigations/review';
   static const actions = '/actions';
   static const history = '/history';
+  static const historyDetail = '/history/detail';
   static const learningRecords = '/learning-records';
 }
