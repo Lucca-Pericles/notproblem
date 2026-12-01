@@ -59,6 +59,7 @@ class SupabaseAuthRepository implements AuthRepository {
       name: name?.isNotEmpty == true ? name! : _nameFromEmail(email),
       email: email,
       isEmailConfirmed: user.emailConfirmedAt != null,
+      isAdmin: user.appMetadata?['role'] == 'admin',
     );
   }
 

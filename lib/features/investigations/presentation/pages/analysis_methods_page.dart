@@ -1,0 +1,298 @@
+import 'package:flutter/material.dart';
+
+import '../../../../app/app_routes.dart';
+import '../../../../core/constants/app_spacing.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_header.dart';
+import '../../../../shared/widgets/section_card.dart';
+import '../../domain/analysis_method.dart';
+import '../../domain/analysis_method_catalog.dart';
+import '../../domain/method_application_repository.dart';
+import '../../domain/method_application.dart';
+import '../../domain/method_catalog_repository.dart';
+import 'guided_analysis_page.dart';
+
+class AnalysisMethodsArguments {
+  const AnalysisMethodsArguments({
+    required this.occurrenceId,
+    this.readOnly = false,
+  });
+
+  final String occurrenceId;
+  final bool readOnly;
+}
+
+class AnalysisMethodsPage extends StatefulWidget {
+  const AnalysisMethodsPage({
+    required this.occurrenceId,
+    this.readOnly = false,
+    this.catalogRepository,
+    this.applicationRepository,
+    super.key,
+  });
+
+  final String occurrenceId;
+  final bool readOnly;
+  final MethodCatalogRepository? catalogRepository;
+  final MethodApplicationRepository? applicationRepository;
+
+  @override
+  State<AnalysisMethodsPage> createState() => _AnalysisMethodsPageState();
+}
+
+class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
+  static const _executableCodes = {
+    'five_whys',
+    'ishikawa',
+    'pdca',
+    'prioritization_matrix',
+  };
+  late Future<_AnalysisMethodsData> _data;
+  ProblemSituationType _situation = ProblemSituationType.recurringProblem;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = _load();
+  }
+
+  Future<_AnalysisMethodsData> _load() async {
+    final methods = await widget.catalogRepository?.listAll() ??
+        const <AnalysisMethodCatalogEntry>[];
+    final applications = await widget.applicationRepository
+            ?.listForOccurrence(widget.occurrenceId) ??
+        const <MethodApplication>[];
+    return _AnalysisMethodsData(methods, applications);
+  }
+
+  @override
+  Widget build(BuildContext context) => AppShell(
+        currentRoute: AppRoutes.investigations,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PageHeader(
+              title: widget.readOnly
+                  ? 'Análises da ocorrência'
+                  : 'Escolher método de análise',
+              subtitle: widget.readOnly
+                  ? 'Consulte os métodos já aplicados sem iniciar uma nova análise.'
+                  : 'Use a recomendação como apoio e confirme a abordagem mais adequada.',
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            FutureBuilder<_AnalysisMethodsData>(
+              future: _data,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return const Text('Não foi possível carregar os métodos.');
+                }
+                final data = snapshot.data ?? const _AnalysisMethodsData([], []);
+                final executableMethods = data.methods
+                    .where((method) =>
+                        _executableCodes.contains(method.code))
+                    .toList(growable: false);
+                final historicalCodes = data.applications
+                    .map((application) => application.methodCode)
+                    .toSet();
+                final activeMethods = executableMethods
+                    .where((method) => method.isActive)
+                    .toList(growable: false);
+                final existingMethods = executableMethods
+                    .where((method) => historicalCodes.contains(method.code))
+                    .toList(growable: false);
+                final archivedMethods = existingMethods
+                    .where((method) => !method.isActive)
+                    .toList(growable: false);
+                if (widget.catalogRepository == null ||
+                    widget.applicationRepository == null) {
+                  return const Text(
+                    'O catálogo de métodos não está configurado.',
+                  );
+                }
+                if (widget.readOnly && existingMethods.isEmpty) {
+                  return const Text(
+                    'Nenhuma análise anterior foi registrada para esta ocorrência.',
+                  );
+                }
+                if (!widget.readOnly &&
+                    activeMethods.isEmpty &&
+                    archivedMethods.isEmpty) {
+                  return const Text(
+                    'Nenhum método ativo está cadastrado no momento.',
+                  );
+                }
+                final recommendations = widget.readOnly
+                    ? const <AnalysisMethodCatalogEntry>[]
+                    : const MethodRecommendationService().recommendFor(
+                        _situation,
+                        registeredMethods: activeMethods,
+                      );
+                final recommendedCodes = recommendations
+                    .map((method) => method.code)
+                    .toSet();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (widget.readOnly) ...[
+                      Text(
+                        'Análises anteriores',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      for (final method in existingMethods) ...[
+                        _MethodCard(
+                          method: method,
+                          recommended: false,
+                          archived: !method.isActive,
+                          historicalOnly: true,
+                          onOpen: () => _open(method),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                    ] else ...[
+                      SectionCard(
+                      child: DropdownButtonFormField<ProblemSituationType>(
+                        key: const Key('problemSituation'),
+                        initialValue: _situation,
+                        decoration: const InputDecoration(
+                          labelText: 'Qual situação você quer analisar?',
+                        ),
+                        items: [
+                          for (final situation in ProblemSituationType.values)
+                            DropdownMenuItem(
+                              value: situation,
+                              child: Text(situation.label),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) {
+                            setState(() => _situation = value);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    if (recommendations.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: AppSpacing.md),
+                        child: Text(
+                          'Não há método ativo cadastrado para esta situação. Escolha manualmente abaixo.',
+                        ),
+                      ),
+                    for (final method in activeMethods) ...[
+                      _MethodCard(
+                        method: method,
+                        recommended: recommendedCodes.contains(method.code),
+                        onOpen: () => _open(method),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    if (archivedMethods.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.lg),
+                      Text(
+                        'Análises anteriores',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      for (final method in archivedMethods) ...[
+                        _MethodCard(
+                          method: method,
+                          recommended: false,
+                          archived: true,
+                          historicalOnly: true,
+                          onOpen: () => _open(method),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
+                    ],
+                    ],
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      );
+
+  Future<void> _open(AnalysisMethodCatalogEntry method) async {
+    if (method.code == AnalysisMethodType.fiveWhys.code) {
+      await Navigator.of(context).pushNamed(
+        AppRoutes.investigations,
+        arguments: widget.occurrenceId,
+      );
+      return;
+    }
+    if (widget.applicationRepository == null) return;
+    await Navigator.of(context).pushNamed(
+      AppRoutes.guidedAnalysis,
+      arguments: GuidedAnalysisArguments(
+        occurrenceId: widget.occurrenceId,
+        method: method,
+      ),
+    );
+  }
+}
+
+class _MethodCard extends StatelessWidget {
+  const _MethodCard({
+    required this.method,
+    required this.recommended,
+    required this.onOpen,
+    this.archived = false,
+    this.historicalOnly = false,
+  });
+
+  final AnalysisMethodCatalogEntry method;
+  final bool recommended;
+  final VoidCallback onOpen;
+  final bool archived;
+  final bool historicalOnly;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    method.title,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                if (recommended)
+                  const Chip(
+                    avatar: Icon(Icons.auto_awesome, size: 18),
+                    label: Text('Recomendado'),
+                  ),
+                if (archived) const Chip(label: Text('Arquivado')),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(method.purpose),
+            const SizedBox(height: AppSpacing.sm),
+            Text('Limitações: ${method.limitations}'),
+            const SizedBox(height: AppSpacing.sm),
+            Text('Etapas: ${method.steps.join(' • ')}'),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton(
+              key: Key('open-${method.code}'),
+              onPressed: onOpen,
+              child: Text(
+                historicalOnly ? 'Abrir análise anterior' : 'Aplicar método',
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _AnalysisMethodsData {
+  const _AnalysisMethodsData(this.methods, this.applications);
+  final List<AnalysisMethodCatalogEntry> methods;
+  final List<MethodApplication> applications;
+}

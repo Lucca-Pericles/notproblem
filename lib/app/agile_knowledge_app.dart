@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/config/app_config.dart';
@@ -24,9 +24,17 @@ import '../features/history/domain/history_repository.dart';
 import '../features/history/presentation/pages/history_detail_page.dart';
 import '../features/history/presentation/pages/history_page.dart';
 import '../features/investigations/data/supabase_five_whys_repository.dart';
+import '../features/investigations/data/supabase_method_application_repository.dart';
+import '../features/investigations/data/supabase_method_catalog_repository.dart';
 import '../features/investigations/domain/five_whys_repository.dart';
+import '../features/investigations/domain/analysis_method_catalog.dart';
+import '../features/investigations/domain/method_application_repository.dart';
+import '../features/investigations/domain/method_catalog_repository.dart';
+import '../features/investigations/presentation/pages/analysis_methods_page.dart';
+import '../features/investigations/presentation/pages/guided_analysis_page.dart';
 import '../features/investigations/presentation/pages/investigation_page.dart';
 import '../features/investigations/presentation/pages/investigation_review_page.dart';
+import '../features/investigations/presentation/pages/method_catalog_admin_page.dart';
 import '../features/learning_records/data/supabase_learning_record_repository.dart';
 import '../features/learning_records/domain/learning_record_repository.dart';
 import '../features/learning_records/presentation/pages/learning_records_page.dart';
@@ -42,6 +50,8 @@ class AgileKnowledgeApp extends StatefulWidget {
     this.authRepository,
     this.occurrenceRepository,
     this.fiveWhysRepository,
+    this.methodCatalogRepository,
+    this.methodApplicationRepository,
     this.actionPlanRepository,
     this.actionFollowUpRepository,
     this.learningRecordRepository,
@@ -54,6 +64,8 @@ class AgileKnowledgeApp extends StatefulWidget {
   final AuthRepository? authRepository;
   final OccurrenceRepository? occurrenceRepository;
   final FiveWhysRepository? fiveWhysRepository;
+  final MethodCatalogRepository? methodCatalogRepository;
+  final MethodApplicationRepository? methodApplicationRepository;
   final ActionPlanRepository? actionPlanRepository;
   final ActionFollowUpRepository? actionFollowUpRepository;
   final LearningRecordRepository? learningRecordRepository;
@@ -69,6 +81,8 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
   AuthController? _authController;
   OccurrenceRepository? _occurrenceRepository;
   FiveWhysRepository? _fiveWhysRepository;
+  MethodCatalogRepository? _methodCatalogRepository;
+  MethodApplicationRepository? _methodApplicationRepository;
   ActionPlanRepository? _actionPlanRepository;
   ActionFollowUpRepository? _actionFollowUpRepository;
   LearningRecordRepository? _learningRecordRepository;
@@ -84,6 +98,8 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
       _authController = AuthController(repository);
       _occurrenceRepository = widget.occurrenceRepository;
       _fiveWhysRepository = widget.fiveWhysRepository;
+      _methodCatalogRepository = widget.methodCatalogRepository;
+      _methodApplicationRepository = widget.methodApplicationRepository;
       _actionPlanRepository = widget.actionPlanRepository;
       _actionFollowUpRepository = widget.actionFollowUpRepository;
       _learningRecordRepository = widget.learningRecordRepository;
@@ -98,6 +114,12 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
         Supabase.instance.client,
       );
       _fiveWhysRepository = SupabaseFiveWhysRepository(
+        Supabase.instance.client,
+      );
+      _methodCatalogRepository = SupabaseMethodCatalogRepository(
+        Supabase.instance.client,
+      );
+      _methodApplicationRepository = SupabaseMethodApplicationRepository(
         Supabase.instance.client,
       );
       _actionPlanRepository = SupabaseActionPlanRepository(
@@ -170,6 +192,26 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
       );
     }
 
+    final guidedArguments = settings.arguments is GuidedAnalysisArguments
+        ? settings.arguments! as GuidedAnalysisArguments
+        : GuidedAnalysisArguments(
+            occurrenceId: '',
+            method: AnalysisMethodCatalogEntry(
+              code: 'invalid',
+              title: 'Método indisponível',
+              purpose: 'Método indisponível.',
+              limitations: 'Volte e selecione um método ativo.',
+              steps: const ['Selecionar método'],
+            ),
+          );
+    final methodsArguments = settings.arguments is AnalysisMethodsArguments
+        ? settings.arguments! as AnalysisMethodsArguments
+        : AnalysisMethodsArguments(
+            occurrenceId: settings.arguments is String
+                ? settings.arguments! as String
+                : '',
+          );
+
     final privatePage = switch (settings.name) {
       AppRoutes.dashboard => DashboardPage(repository: _dashboardRepository),
       AppRoutes.occurrences =>
@@ -186,6 +228,19 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           occurrenceId: settings.arguments as String? ?? '',
           occurrenceRepository: _occurrenceRepository,
           fiveWhysRepository: _fiveWhysRepository,
+        ),
+      AppRoutes.analysisMethods => AnalysisMethodsPage(
+          occurrenceId: methodsArguments.occurrenceId,
+          readOnly: methodsArguments.readOnly,
+          catalogRepository: _methodCatalogRepository,
+          applicationRepository: _methodApplicationRepository,
+        ),
+      AppRoutes.guidedAnalysis => GuidedAnalysisPage(
+          arguments: guidedArguments,
+          repository: _methodApplicationRepository,
+        ),
+      AppRoutes.methodCatalogAdmin => MethodCatalogAdminPage(
+          repository: _methodCatalogRepository,
         ),
       AppRoutes.investigationReview => InvestigationReviewPage(
           occurrenceId: settings.arguments as String? ?? '',

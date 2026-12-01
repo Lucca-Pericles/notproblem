@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../core/constants/app_spacing.dart';
@@ -51,10 +51,20 @@ class AppShell extends StatelessWidget {
     ),
   ];
 
+  static const _adminDestination = _NavigationItem(
+    label: 'Métodos de análise',
+    icon: Icons.admin_panel_settings_outlined,
+    route: AppRoutes.methodCatalogAdmin,
+  );
+
   @override
   Widget build(BuildContext context) {
     final authController = AuthScope.of(context);
     final user = authController.user!;
+    final destinations = [
+      ..._destinations,
+      if (user.isAdmin) _adminDestination,
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -66,7 +76,7 @@ class AppShell extends StatelessWidget {
               children: [
                 _Sidebar(
                   currentRoute: currentRoute,
-                  destinations: _destinations,
+                  destinations: destinations,
                   user: user,
                 ),
                 Expanded(
@@ -112,7 +122,7 @@ class AppShell extends StatelessWidget {
             child: SafeArea(
               child: _NavigationList(
                 currentRoute: currentRoute,
-                destinations: _destinations,
+                destinations: destinations,
               ),
             ),
           ),

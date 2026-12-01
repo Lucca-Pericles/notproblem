@@ -7,6 +7,7 @@ import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../investigations/domain/five_whys_investigation.dart';
 import '../../../investigations/domain/five_whys_repository.dart';
+import '../../../investigations/presentation/pages/analysis_methods_page.dart';
 import '../../domain/occurrence.dart';
 import '../../domain/occurrence_repository.dart';
 
@@ -101,6 +102,13 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
                 const Text(
                   'A análise foi concluída e o contexto não pode mais ser editado.',
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                OutlinedButton.icon(
+                  key: const Key('openAnalysisMethods'),
+                  onPressed: () => _openAnalysisMethods(item, readOnly: true),
+                  icon: const Icon(Icons.auto_awesome_mosaic_outlined),
+                  label: const Text('Ver métodos e análises'),
+                ),
                 if (fiveWhysCompleted) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
@@ -130,15 +138,22 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
             runSpacing: AppSpacing.sm,
             children: [
               FilledButton.icon(
-                key: const Key('openFiveWhys'),
-                onPressed: () => _openFiveWhys(item),
-                icon: const Icon(Icons.account_tree_outlined),
-                label: Text(
-                  fiveWhysCompleted
-                      ? 'Ver análise dos 5 Porquês'
-                      : 'Abrir análise dos 5 Porquês',
-                ),
+                key: const Key('openAnalysisMethods'),
+                onPressed: () => _openAnalysisMethods(item),
+                icon: const Icon(Icons.auto_awesome_mosaic_outlined),
+                label: const Text('Escolher método de análise'),
               ),
+              if (snapshot.data != null)
+                FilledButton.icon(
+                  key: const Key('openFiveWhys'),
+                  onPressed: () => _openFiveWhys(item),
+                  icon: const Icon(Icons.account_tree_outlined),
+                  label: Text(
+                    fiveWhysCompleted
+                        ? 'Ver análise dos 5 Porquês'
+                        : 'Retomar análise dos 5 Porquês',
+                  ),
+                ),
               OutlinedButton(
                 key: const Key('editContext'),
                 onPressed: () => _edit(item),
@@ -159,6 +174,25 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
     await Navigator.of(context).pushNamed(
       AppRoutes.investigations,
       arguments: item.id,
+    );
+    if (mounted) {
+      setState(() {
+        _future = _load();
+        _fiveWhysFuture = _loadFiveWhys();
+      });
+    }
+  }
+
+  Future<void> _openAnalysisMethods(
+    Occurrence item, {
+    bool readOnly = false,
+  }) async {
+    await Navigator.of(context).pushNamed(
+      AppRoutes.analysisMethods,
+      arguments: AnalysisMethodsArguments(
+        occurrenceId: item.id,
+        readOnly: readOnly,
+      ),
     );
     if (mounted) {
       setState(() {

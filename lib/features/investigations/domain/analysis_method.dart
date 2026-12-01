@@ -1,3 +1,5 @@
+import 'analysis_method_catalog.dart';
+
 enum ProblemSituationType {
   recurringProblem('Problema recorrente'),
   manyCauses('Muitas causas possíveis'),
@@ -13,6 +15,7 @@ enum ProblemSituationType {
 
 enum AnalysisMethodType {
   fiveWhys(
+    code: 'five_whys',
     title: '5 Porquês',
     summary:
         'Investiga a causa raiz de um problema por meio de perguntas encadeadas.',
@@ -22,6 +25,7 @@ enum AnalysisMethodType {
         'Pode simplificar demais cenários complexos com múltiplas causas independentes.',
   ),
   ishikawa(
+    code: 'ishikawa',
     title: 'Diagrama de Ishikawa',
     summary:
         'Organiza e visualiza possíveis causas de um problema agrupadas por categorias.',
@@ -31,6 +35,7 @@ enum AnalysisMethodType {
         'Sem priorização posterior, pode gerar uma lista ampla demais para agir de uma vez.',
   ),
   brainstorming(
+    code: 'brainstorming',
     title: 'Brainstorming',
     summary:
         'Estimula a criação coletiva de ideias e alternativas sem julgamento inicial.',
@@ -40,6 +45,7 @@ enum AnalysisMethodType {
         'Exige triagem e critérios práticos depois para não reter ideias inviáveis.',
   ),
   processMapping(
+    code: 'process_mapping',
     title: 'Mapeamento de Processos',
     summary:
         'Detalha etapas, entradas, saídas e pontos de atrito de um fluxo de trabalho.',
@@ -49,6 +55,7 @@ enum AnalysisMethodType {
         'Pode consumir tempo excessivo se detalhar etapas sem relação com o problema.',
   ),
   pdca(
+    code: 'pdca',
     title: 'Ciclo PDCA',
     summary:
         'Estrutura Planejar (Plan), Executar (Do), Verificar (Check) e Agir (Act) em melhorias.',
@@ -58,6 +65,7 @@ enum AnalysisMethodType {
         'Depende de critérios claros de verificação para não virar só tentativa e erro.',
   ),
   prioritizationMatrix(
+    code: 'prioritization_matrix',
     title: 'Matriz de Priorização',
     summary:
         'Ajuda a ordenar demandas ou ações com base em critérios como impacto e esforço.',
@@ -68,12 +76,14 @@ enum AnalysisMethodType {
   );
 
   const AnalysisMethodType({
+    required this.code,
     required this.title,
     required this.summary,
     required this.whenToUse,
     required this.limitations,
   });
 
+  final String code;
   final String title;
   final String summary;
   final String whenToUse;
@@ -83,35 +93,47 @@ enum AnalysisMethodType {
 class MethodRecommendationService {
   const MethodRecommendationService();
 
-  List<AnalysisMethodType> recommendFor(ProblemSituationType situation) {
-    switch (situation) {
+  List<AnalysisMethodCatalogEntry> recommendFor(
+    ProblemSituationType situation, {
+    required Iterable<AnalysisMethodCatalogEntry> registeredMethods,
+  }) {
+    final activeByCode = <String, AnalysisMethodCatalogEntry>{
+      for (final method in registeredMethods)
+        if (method.isActive) method.code: method,
+    };
+    final preferences = switch (situation) {
       case ProblemSituationType.recurringProblem:
-        return const [
+        const [
           AnalysisMethodType.fiveWhys,
           AnalysisMethodType.ishikawa,
-        ];
+        ],
       case ProblemSituationType.manyCauses:
-        return const [
+        const [
           AnalysisMethodType.ishikawa,
           AnalysisMethodType.fiveWhys,
-        ];
+        ],
       case ProblemSituationType.lackOfIdeas:
-        return const [
+        const [
           AnalysisMethodType.brainstorming,
-        ];
+        ],
       case ProblemSituationType.flawedProcess:
-        return const [
+        const [
           AnalysisMethodType.processMapping,
           AnalysisMethodType.pdca,
-        ];
+        ],
       case ProblemSituationType.needToTestImprovements:
-        return const [
+        const [
           AnalysisMethodType.pdca,
-        ];
+        ],
       case ProblemSituationType.lackOfPrioritization:
-        return const [
+        const [
           AnalysisMethodType.prioritizationMatrix,
-        ];
-    }
+        ],
+    };
+
+    return [
+      for (final preference in preferences)
+        if (activeByCode[preference.code] case final method?) method,
+    ];
   }
 }
