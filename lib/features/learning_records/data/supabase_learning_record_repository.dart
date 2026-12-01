@@ -43,7 +43,11 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
 
   @override
   Future<LearningRecord> create(LearningRecord record) async {
-    final payload = _toTablePayload(record, includeId: _isUuid(record.id));
+    final payload = _toTablePayload(
+      record,
+      includeId: _isUuid(record.id),
+      includeImmutable: true,
+    );
     final response = await _client
         .from(_table)
         .insert(payload)
@@ -55,7 +59,11 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
 
   @override
   Future<LearningRecord> update(LearningRecord record) async {
-    final payload = _toTablePayload(record, includeId: false);
+    final payload = _toTablePayload(
+      record,
+      includeId: false,
+      includeImmutable: false,
+    );
     final response = await _client
         .from(_table)
         .update(payload)
@@ -69,18 +77,25 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
   Map<String, dynamic> _toTablePayload(
     LearningRecord record, {
     required bool includeId,
+    required bool includeImmutable,
   }) {
     final map = <String, dynamic>{
-      'author_id': record.authorId,
       'title': record.title,
       'context_summary': record.contextSummary,
       'lesson_learned': record.lessonLearned,
       'method_used': record.methodUsed,
       'action_taken': record.actionTaken,
       'tags': record.tags,
-      'created_at': record.createdAt.toUtc().toIso8601String(),
     };
 
+    if (includeImmutable) {
+      map.addAll({
+        'author_id': record.authorId,
+        'created_at': record.createdAt.toUtc().toIso8601String(),
+        'occurrence_id': record.occurrenceId,
+        'investigation_id': record.investigationId,
+      });
+    }
     if (includeId) {
       map['id'] = record.id.trim();
     }

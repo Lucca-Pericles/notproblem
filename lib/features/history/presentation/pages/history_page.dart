@@ -6,9 +6,60 @@ import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../../actions/domain/action_follow_up.dart';
+import '../../domain/history_repository.dart';
+import '../../domain/investigation_history_entry.dart';
 
-class HistoryPage extends StatelessWidget {
-  const HistoryPage({super.key});
+class HistoryPage extends StatefulWidget {
+  const HistoryPage({this.repository, super.key});
+
+  final HistoryRepository? repository;
+
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends State<HistoryPage> {
+  List<InvestigationHistoryEntry> _items = const [];
+  ActionFollowUpStatus? _status;
+  ActionOutcome? _outcome;
+  bool _loading = true;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final repository = widget.repository;
+    if (repository == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final items = await repository.listMine(
+        status: _status,
+        outcome: _outcome,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _failed = true;
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,80 +71,189 @@ class HistoryPage extends StatelessWidget {
           const PageHeader(
             title: 'Histórico',
             subtitle:
-                'Consulte investigações concluídas e aprendizados registrados.',
+                'Consulte suas investigações anteriores e reutilize aprendizados.',
           ),
           const SizedBox(height: AppSpacing.xl),
           SectionCard(
-            child: Column(
-              children: const [
-                _HistoryTile(
-                  title: 'Corrigir fluxo do checkout',
-                  cause: 'Critérios de aceite estavam incompletos',
-                  result: 'Funcionou',
-                  tone: BadgeTone.success,
-                  date: '03 nov',
-                ),
-                Divider(height: 32),
-                _HistoryTile(
-                  title: 'Criar relatório de indicadores',
-                  cause: 'Dependência externa não foi refinada',
-                  result: 'Parcialmente',
-                  tone: BadgeTone.warning,
-                  date: '25 out',
-                ),
-                Divider(height: 32),
-                _HistoryTile(
-                  title: 'Atualizar documentação da API',
-                  cause: 'Responsabilidade não estava definida',
-                  result: 'Não funcionou',
-                  tone: BadgeTone.danger,
-                  date: '18 out',
-                ),
-              ],
+            title: 'Filtros',
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 700) {
+                  return Column(
+                    children: [
+                      _statusFilter(),
+                      const SizedBox(height: AppSpacing.md),
+                      _outcomeFilter(),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: _statusFilter()),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(child: _outcomeFilter()),
+                  ],
+                );
+              },
             ),
           ),
+          const SizedBox(height: AppSpacing.xl),
+          SectionCard(child: _body()),
         ],
+      ),
+    );
+  }
+
+  Widget _statusFilter() => DropdownButtonFormField<ActionFollowUpStatus?>(
+        key: const Key('historyStatusFilter'),
+        initialValue: _status,
+        decoration: const InputDecoration(labelText: 'Status'),
+        items: [
+          const DropdownMenuItem(value: null, child: Text('Todos os status')),
+          for (final status in ActionFollowUpStatus.values)
+            DropdownMenuItem(value: status, child: Text(status.label)),
+        ],
+        onChanged: (value) {
+          setState(() => _status = value);
+          _load();
+        },
+      );
+
+  Widget _outcomeFilter() => DropdownButtonFormField<ActionOutcome?>(
+        key: const Key('historyOutcomeFilter'),
+        initialValue: _outcome,
+        decoration: const InputDecoration(labelText: 'Resultado'),
+        items: [
+          const DropdownMenuItem(value: null, child: Text('Todos os resultados')),
+          for (final outcome in ActionOutcome.values)
+            DropdownMenuItem(value: outcome, child: Text(outcome.label)),
+        ],
+        onChanged: (value) {
+          setState(() => _outcome = value);
+          _load();
+        },
+      );
+
+  Widget _body() {
+    if (_loading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(AppSpacing.xl),
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+    if (_failed) {
+      return Center(
+        child: Column(
+          children: [
+            const Text('Não foi possível carregar o histórico.'),
+            const SizedBox(height: AppSpacing.md),
+            OutlinedButton(
+              onPressed: _load,
+              child: const Text('Tentar novamente'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (_items.isEmpty) {
+      return const Text(
+        'Nenhuma investigação encontrada para os filtros atuais.',
+      );
+    }
+    return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _items.length,
+      separatorBuilder: (_, __) => const Divider(height: 32),
+      itemBuilder: (context, index) => _HistoryTile(
+        entry: _items[index],
+        onTap: widget.repository == null
+            ? null
+            : () => Navigator.of(context).pushNamed(
+                  AppRoutes.historyDetail,
+                  arguments: _items[index].followUpId,
+                ),
       ),
     );
   }
 }
 
 class _HistoryTile extends StatelessWidget {
-  const _HistoryTile({
-    required this.title,
-    required this.cause,
-    required this.result,
-    required this.tone,
-    required this.date,
-  });
+  const _HistoryTile({required this.entry, required this.onTap});
 
-  final String title;
-  final String cause;
-  final String result;
-  final BadgeTone tone;
-  final String date;
+  final InvestigationHistoryEntry entry;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const CircleAvatar(child: Icon(Icons.history_rounded)),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: AppSpacing.xs),
-              Text(cause, style: Theme.of(context).textTheme.bodyMedium),
+    return InkWell(
+      key: Key('history-entry-${entry.followUpId}'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const CircleAvatar(child: Icon(Icons.history_rounded)),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.occurrenceTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(entry.probableCause),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      StatusBadge(
+                        label: entry.status.label,
+                        tone: _statusTone(entry.status),
+                      ),
+                      StatusBadge(
+                        label: entry.outcome?.label ?? 'Sem classificação',
+                        tone: _outcomeTone(entry.outcome),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Text(_formatDate(entry.occurredOn)),
+            if (onTap != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              const Icon(Icons.chevron_right_rounded),
             ],
-          ),
+          ],
         ),
-        StatusBadge(label: result, tone: tone),
-        const SizedBox(width: AppSpacing.md),
-        Text(date, style: Theme.of(context).textTheme.bodyMedium),
-      ],
+      ),
     );
   }
 }
+
+BadgeTone _statusTone(ActionFollowUpStatus status) => switch (status) {
+      ActionFollowUpStatus.notStarted => BadgeTone.warning,
+      ActionFollowUpStatus.inProgress => BadgeTone.info,
+      ActionFollowUpStatus.completed => BadgeTone.success,
+      ActionFollowUpStatus.cancelled => BadgeTone.danger,
+    };
+
+BadgeTone _outcomeTone(ActionOutcome? outcome) => switch (outcome) {
+      ActionOutcome.worked => BadgeTone.success,
+      ActionOutcome.partiallyWorked => BadgeTone.warning,
+      ActionOutcome.didNotWork => BadgeTone.danger,
+      null => BadgeTone.info,
+    };
+
+String _formatDate(DateTime value) =>
+    '${value.day.toString().padLeft(2, '0')}/'
+    '${value.month.toString().padLeft(2, '0')}/${value.year}';

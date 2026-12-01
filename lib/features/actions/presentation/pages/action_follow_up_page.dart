@@ -48,6 +48,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
   final _expectedResult = TextEditingController();
   final _indicator = TextEditingController();
   final _observedResult = TextEditingController();
+  final _lessonLearned = TextEditingController();
   final _note = TextEditingController();
   Occurrence? _occurrence;
   FiveWhysInvestigation? _investigation;
@@ -78,6 +79,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
     _expectedResult.dispose();
     _indicator.dispose();
     _observedResult.dispose();
+    _lessonLearned.dispose();
     _note.dispose();
     super.dispose();
   }
@@ -135,6 +137,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
           _selectedFollowUpStatus = followUp.status;
           _selectedOutcome = followUp.outcome;
           _observedResult.text = followUp.observedResult ?? '';
+          _lessonLearned.text = followUp.lessonLearned ?? '';
         }
       });
     } catch (_) {
@@ -466,6 +469,9 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
   }
 
   Widget _buildFollowUp(ActionPlan plan) {
+    final evaluated = _followUp!.isEvaluated;
+    final resultLocked =
+        _followUp!.status == ActionFollowUpStatus.completed;
     return Column(
       children: [
         const _CausalityNotice(),
@@ -488,7 +494,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
                         child: Text(status.label),
                       ),
                   ],
-                  onChanged: _savingFollowUp
+                  onChanged: _savingFollowUp || resultLocked
                       ? null
                       : (value) {
                           if (value == null) return;
@@ -512,7 +518,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
                       child: TextFormField(
                         key: const Key('observedResult'),
                         controller: _observedResult,
-                        enabled: !_savingFollowUp,
+                        enabled: !_savingFollowUp && !resultLocked,
                         maxLines: 5,
                         maxLength: 4000,
                         decoration: const InputDecoration(
@@ -558,9 +564,23 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
                     ],
                     validator: (value) =>
                         value == null ? 'Classifique o resultado.' : null,
-                    onChanged: _savingFollowUp
+                    onChanged: _savingFollowUp || resultLocked
                         ? null
                         : (value) => setState(() => _selectedOutcome = value),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextFormField(
+                    key: const Key('lessonLearned'),
+                    controller: _lessonLearned,
+                    enabled: !_savingFollowUp && !evaluated,
+                    maxLines: 4,
+                    maxLength: 4000,
+                    decoration: const InputDecoration(
+                      labelText: 'Aprendizado',
+                      hintText:
+                          'O que a equipe deve reutilizar em situações futuras?',
+                    ),
+                    validator: _validateLessonLearned,
                   ),
                 ],
                 const SizedBox(height: AppSpacing.lg),
@@ -573,14 +593,21 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
                     ),
                     FilledButton.icon(
                       key: const Key('actionFollowUpSave'),
-                      onPressed: _savingFollowUp ? null : _saveFollowUp,
+                      onPressed:
+                          _savingFollowUp || evaluated ? null : _saveFollowUp,
                       icon: _savingFollowUp
                           ? const SizedBox.square(
                               dimension: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.save_outlined),
-                      label: const Text('Salvar acompanhamento'),
+                      label: Text(
+                        evaluated
+                            ? 'Avaliação concluída'
+                            : resultLocked
+                                ? 'Registrar aprendizado'
+                                : 'Salvar acompanhamento',
+                      ),
                     ),
                   ],
                 ),
@@ -655,25 +682,47 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
     return null;
   }
 
+  String? _validateLessonLearned(String? value) {
+    if (_selectedFollowUpStatus != ActionFollowUpStatus.completed) return null;
+    final length = value?.trim().length ?? 0;
+    if (length == 0) return 'Registre o aprendizado.';
+    if (length < 8) return 'Use pelo menos 8 caracteres.';
+    if (length > 4000) return 'Use no máximo 4000 caracteres.';
+    return null;
+  }
+
   Future<void> _saveFollowUp() async {
     if (!_followUpFormKey.currentState!.validate()) return;
     setState(() => _savingFollowUp = true);
     try {
-      final updated = await widget.actionFollowUpRepository!.update(
-        followUpId: _followUp!.id,
-        status: _selectedFollowUpStatus,
-        observedResult: _observedResult.text,
-        outcome: _selectedOutcome,
-      );
+      final updated = _selectedFollowUpStatus == ActionFollowUpStatus.completed
+          ? await widget.actionFollowUpRepository!.evaluate(
+              followUpId: _followUp!.id,
+              observedResult: _observedResult.text,
+              outcome: _selectedOutcome!,
+              lessonLearned: _lessonLearned.text,
+            )
+          : await widget.actionFollowUpRepository!.update(
+              followUpId: _followUp!.id,
+              status: _selectedFollowUpStatus,
+              observedResult: _observedResult.text,
+            );
       if (!mounted) return;
       setState(() {
         _followUp = updated;
         _selectedFollowUpStatus = updated.status;
         _selectedOutcome = updated.outcome;
         _observedResult.text = updated.observedResult ?? '';
+        _lessonLearned.text = updated.lessonLearned ?? _lessonLearned.text;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Acompanhamento atualizado.')),
+        SnackBar(
+          content: Text(
+            updated.isEvaluated
+                ? 'Avaliação e aprendizado registrados.'
+                : 'Acompanhamento atualizado.',
+          ),
+        ),
       );
     } catch (_) {
       if (!mounted) return;

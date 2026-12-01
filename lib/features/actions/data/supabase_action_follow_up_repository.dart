@@ -43,14 +43,11 @@ class SupabaseActionFollowUpRepository implements ActionFollowUpRepository {
   }) async {
     final normalizedResult = _optionalText(observedResult, 4000);
     if (status == ActionFollowUpStatus.completed) {
-      if (normalizedResult == null || outcome == null) {
-        throw ArgumentError(
-          'Uma ação concluída exige resultado observado e classificação.',
-        );
-      }
-    } else {
-      outcome = null;
+      throw ArgumentError(
+        'Use evaluate para concluir uma ação e registrar o aprendizado.',
+      );
     }
+    outcome = null;
 
     final row = await _client
         .from('action_follow_ups')
@@ -66,6 +63,31 @@ class SupabaseActionFollowUpRepository implements ActionFollowUpRepository {
       throw StateError('O acompanhamento não pode ser atualizado.');
     }
     return _followUpFromRow(row);
+  }
+
+  @override
+  Future<ActionFollowUp> evaluate({
+    required String followUpId,
+    required String observedResult,
+    required ActionOutcome outcome,
+    required String lessonLearned,
+  }) async {
+    final normalizedResult = _requiredText(observedResult, 4000);
+    final normalizedLesson = _requiredText(
+      lessonLearned,
+      4000,
+      minLength: 8,
+    );
+    final row = await _client.rpc(
+      'evaluate_action',
+      params: {
+        'p_follow_up_id': followUpId,
+        'p_observed_result': normalizedResult,
+        'p_outcome': outcome.value,
+        'p_lesson_learned': normalizedLesson,
+      },
+    ).single();
+    return _followUpFromRow(row, lessonLearned: normalizedLesson);
   }
 
   @override
@@ -98,12 +120,28 @@ class SupabaseActionFollowUpRepository implements ActionFollowUpRepository {
         .select()
         .eq('action_plan_id', actionPlanId)
         .maybeSingle();
-    return row == null ? null : _followUpFromRow(row);
+    if (row == null) return null;
+    final followUp = _followUpFromRow(row);
+    if (followUp.status != ActionFollowUpStatus.completed) return followUp;
+
+    final learning = await _client
+        .from('learning_records')
+        .select('lesson_learned')
+        .eq('action_follow_up_id', followUp.id)
+        .maybeSingle();
+    return _followUpFromRow(
+      row,
+      lessonLearned: learning?['lesson_learned'] as String?,
+    );
   }
 
-  String _requiredText(String value, int maxLength) {
+  String _requiredText(
+    String value,
+    int maxLength, {
+    int minLength = 2,
+  }) {
     final normalized = value.trim();
-    if (normalized.length < 2 || normalized.length > maxLength) {
+    if (normalized.length < minLength || normalized.length > maxLength) {
       throw ArgumentError.value(value, 'value', 'Conteúdo inválido.');
     }
     return normalized;
@@ -115,7 +153,11 @@ class SupabaseActionFollowUpRepository implements ActionFollowUpRepository {
     return _requiredText(normalized, maxLength);
   }
 
-  ActionFollowUp _followUpFromRow(Map<String, dynamic> row) => ActionFollowUp(
+  ActionFollowUp _followUpFromRow(
+    Map<String, dynamic> row, {
+    String? lessonLearned,
+  }) =>
+      ActionFollowUp(
         id: row['id'] as String,
         actionPlanId: row['action_plan_id'] as String,
         occurrenceId: row['occurrence_id'] as String,
@@ -124,6 +166,7 @@ class SupabaseActionFollowUpRepository implements ActionFollowUpRepository {
         outcome: ActionOutcome.fromValue(row['outcome'] as String?),
         createdAt: DateTime.parse(row['created_at'] as String),
         updatedAt: DateTime.parse(row['updated_at'] as String),
+        lessonLearned: lessonLearned,
       );
 
   ActionFollowUpNote _noteFromRow(Map<String, dynamic> row) =>

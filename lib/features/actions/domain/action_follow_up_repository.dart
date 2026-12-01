@@ -13,6 +13,13 @@ abstract interface class ActionFollowUpRepository {
     ActionOutcome? outcome,
   });
 
+  Future<ActionFollowUp> evaluate({
+    required String followUpId,
+    required String observedResult,
+    required ActionOutcome outcome,
+    required String lessonLearned,
+  });
+
   Future<List<ActionFollowUpNote>> listNotes(String followUpId);
 
   Future<ActionFollowUpNote> addNote({

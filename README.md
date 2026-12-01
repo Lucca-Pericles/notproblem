@@ -90,6 +90,8 @@ As políticas RLS garantem que cada usuário leia e altere apenas o próprio per
 - registro, consulta e detalhe de ocorrências vinculadas à conta autenticada;
 - análise guiada e retomável dos 5 Porquês, com revisão antes da finalização;
 - registro da causa provável e de um plano de ação vinculado à investigação;
+- avaliação da ação com resultado, classificação e aprendizado obrigatório;
+- histórico filtrável por status e resultado, com detalhe do ciclo completo;
 - login, persistência de sessão e logout;
 - redirecionamento de rotas privadas para a tela de entrada;
 - página inicial personalizada com o nome autenticado;
@@ -98,9 +100,7 @@ As políticas RLS garantem que cada usuário leia e altere apenas o próprio per
 
 ## Próximos passos sugeridos
 
-1. Criar as entidades de domínio: ocorrência, investigação, resposta, ação e
-   aprendizado.
-2. Escolher uma solução de estado e injeção de dependência.
-3. Implementar repositórios e fontes de dados.
-4. Trocar os dados estáticos das páginas por dados reais.
-5. Adicionar validação, autenticação e testes por Sprint.
+1. Escolher uma solução de estado e injeção de dependência.
+2. Ampliar a cobertura de integração das políticas RLS em um projeto Supabase
+   local.
+3. Automatizar a aplicação das migrações no fluxo de publicação.
