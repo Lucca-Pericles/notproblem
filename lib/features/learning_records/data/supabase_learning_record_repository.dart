@@ -9,6 +9,11 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
   final SupabaseClient _client;
 
   static const String _table = 'learning_records';
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  bool _isUuid(String value) => _uuidPattern.hasMatch(value.trim());
 
   @override
   Future<List<LearningRecord>> fetchAll() async {
@@ -18,7 +23,9 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
         .order('created_at', ascending: false);
 
     return (response as List<dynamic>)
-        .map((row) => LearningRecord.fromMap(Map<String, dynamic>.from(row as Map)))
+        .map(
+          (row) => LearningRecord.fromMap(Map<String, dynamic>.from(row as Map)),
+        )
         .toList(growable: false);
   }
 
@@ -36,9 +43,10 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
 
   @override
   Future<LearningRecord> create(LearningRecord record) async {
+    final payload = _toTablePayload(record, includeId: _isUuid(record.id));
     final response = await _client
         .from(_table)
-        .insert(record.toMap())
+        .insert(payload)
         .select()
         .single();
 
@@ -47,7 +55,7 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
 
   @override
   Future<LearningRecord> update(LearningRecord record) async {
-    final payload = record.toMap()..remove('id');
+    final payload = _toTablePayload(record, includeId: false);
     final response = await _client
         .from(_table)
         .update(payload)
@@ -56,5 +64,27 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
         .single();
 
     return LearningRecord.fromMap(Map<String, dynamic>.from(response));
+  }
+
+  Map<String, dynamic> _toTablePayload(
+    LearningRecord record, {
+    required bool includeId,
+  }) {
+    final map = <String, dynamic>{
+      'author_id': record.authorId,
+      'title': record.title,
+      'context_summary': record.contextSummary,
+      'lesson_learned': record.lessonLearned,
+      'method_used': record.methodUsed,
+      'action_taken': record.actionTaken,
+      'tags': record.tags,
+      'created_at': record.createdAt.toUtc().toIso8601String(),
+    };
+
+    if (includeId) {
+      map['id'] = record.id.trim();
+    }
+
+    return map;
   }
 }
