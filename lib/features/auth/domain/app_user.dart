@@ -4,12 +4,14 @@ class AppUser {
     required this.name,
     required this.email,
     required this.isEmailConfirmed,
+    this.isAdmin = false,
   });
 
   final String id;
   final String name;
   final String email;
   final bool isEmailConfirmed;
+  final bool isAdmin;
 
   String get initials {
     final parts = name

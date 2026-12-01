@@ -10,6 +10,7 @@ dados usam Supabase, com políticas RLS para isolar os registros de cada conta.
 - lista de ocorrências;
 - registro de novo atraso;
 - investigação guiada com 5 Porquês;
+- catálogo e aplicação guiada de Ishikawa, PDCA e Matriz de Priorização;
 - acompanhamento do plano de ação;
 - histórico de aprendizados.
 
@@ -59,6 +60,12 @@ sem substituir a pasta `lib`.
    Supabase ou aplique as migrações pela CLI.
 4. Inicie o app com `--dart-define-from-file=config/dev.json`.
 
+O catálogo de métodos é criado pela migração
+`202612010001_create_analysis_method_catalog.sql`. Para administrar
+arquivamentos, atribua `{"role":"admin"}` ao `app_metadata` da conta pelo
+ambiente seguro do Supabase. O aplicativo nunca concede esse papel por dados
+editáveis do perfil.
+
 Para publicar a versão Web, use a mesma estratégia com um arquivo de produção
 fora do Git:
 
@@ -78,7 +85,8 @@ flutter test
 
 A suíte cobre autenticação e cadastro, registro de ocorrência, investigação com
 5 Porquês, plano e acompanhamento da ação, avaliação do resultado, aprendizado,
-histórico e dashboard responsivo em computador e celular.
+histórico, dashboard responsivo e as validações de Ishikawa, PDCA, Matriz de
+Priorização, catálogo ativo e preservação de aplicações históricas.
 
 O workflow `.github/workflows/flutter.yml` repete formatação, análise, testes e
 build Web em pushes e pull requests.
@@ -98,8 +106,10 @@ versionados. Depois do deploy, configure o domínio público em **Authentication
 > URL Configuration** no Supabase e inclua-o nas Redirect URLs permitidas.
 
 Para demonstrar a entrega, crie uma conta de teste, registre uma ocorrência,
-conclua os 5 Porquês, planeje e avalie a ação e confirme que o dashboard e o
-histórico refletem apenas os registros dessa conta.
+abra **Escolher método de análise**, conclua uma análise guiada e confirme que
+o resumo final fica associado somente à conta autenticada. Depois conclua os 5
+Porquês, planeje e avalie a ação e confirme que o dashboard e o histórico
+refletem apenas os registros dessa conta.
 
 ### Confirmação de e-mail
 
@@ -129,6 +139,9 @@ As políticas RLS garantem que cada usuário leia e altere apenas o próprio per
 - cadastro com nome, e-mail e senha validada;
 - registro, consulta e detalhe de ocorrências vinculadas à conta autenticada;
 - análise guiada e retomável dos 5 Porquês, com revisão antes da finalização;
+- recomendação baseada somente em métodos ativos cadastrados;
+- aplicação guiada e retomável de Ishikawa, PDCA e Matriz de Priorização;
+- arquivamento administrativo sem excluir aplicações históricas;
 - registro da causa provável e de um plano de ação vinculado à investigação;
 - avaliação da ação com resultado, classificação e aprendizado obrigatório;
 - histórico filtrável por status e resultado, com detalhe do ciclo completo;
@@ -141,3 +154,6 @@ As políticas RLS garantem que cada usuário leia e altere apenas o próprio per
 
 Os critérios e o roteiro de validação desta entrega estão em
 `docs/dashboard_release_acceptance.md`.
+
+Os cenários dos novos métodos estão em
+`docs/analysis_methods_acceptance.md`.
