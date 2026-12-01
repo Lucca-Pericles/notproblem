@@ -1,8 +1,8 @@
-# Agile Knowledge — esqueleto Flutter
+# Agile Knowledge
 
-Base inicial do Agile Knowledge com telas, tema, navegação, componentes
-reutilizáveis, autenticação com Supabase, rotas privadas e a estrutura inicial
-do banco de dados.
+Aplicação Flutter para registrar ocorrências, investigar causas, acompanhar
+ações e reutilizar os aprendizados de melhoria contínua. A autenticação e os
+dados usam Supabase, com políticas RLS para isolar os registros de cada conta.
 
 ## Telas incluídas
 
@@ -12,6 +12,11 @@ do banco de dados.
 - investigação guiada com 5 Porquês;
 - acompanhamento do plano de ação;
 - histórico de aprendizados.
+
+O dashboard apresenta, para o usuário autenticado, o total de ocorrências,
+ações pendentes, ações concluídas e resultados registrados. Os indicadores usam
+contagens exatas no Supabase, não exibem dados demonstrativos e respeitam as
+mesmas políticas RLS dos fluxos detalhados.
 
 ## Organização
 
@@ -61,6 +66,41 @@ fora do Git:
 flutter build web --dart-define-from-file=config/prod.json
 ```
 
+## Qualidade e testes
+
+Com Flutter disponível no `PATH`, execute:
+
+```bash
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --no-fatal-infos
+flutter test
+```
+
+A suíte cobre autenticação e cadastro, registro de ocorrência, investigação com
+5 Porquês, plano e acompanhamento da ação, avaliação do resultado, aprendizado,
+histórico e dashboard responsivo em computador e celular.
+
+O workflow `.github/workflows/flutter.yml` repete formatação, análise, testes e
+build Web em pushes e pull requests.
+
+## Publicação na Vercel
+
+O arquivo `vercel.json` usa `scripts/vercel_build.sh` para preparar o Flutter
+Web e publicar `build/web`. No projeto da Vercel, configure somente estas
+variáveis de ambiente:
+
+- `SUPABASE_URL`;
+- `SUPABASE_PUBLISHABLE_KEY`;
+- `EMAIL_CONFIRMATION_REDIRECT_URL` (opcional).
+
+Os valores reais devem permanecer nas configurações da Vercel e nunca ser
+versionados. Depois do deploy, configure o domínio público em **Authentication
+> URL Configuration** no Supabase e inclua-o nas Redirect URLs permitidas.
+
+Para demonstrar a entrega, crie uma conta de teste, registre uma ocorrência,
+conclua os 5 Porquês, planeje e avalie a ação e confirme que o dashboard e o
+histórico refletem apenas os registros dessa conta.
+
 ### Confirmação de e-mail
 
 No painel do Supabase, em **Authentication > URL Configuration**:
@@ -95,12 +135,9 @@ As políticas RLS garantem que cada usuário leia e altere apenas o próprio per
 - login, persistência de sessão e logout;
 - redirecionamento de rotas privadas para a tela de entrada;
 - página inicial personalizada com o nome autenticado;
+- dashboard responsivo calculado a partir dos registros do usuário autenticado;
 - credenciais de ambiente fora do código-fonte;
 - mensagens de erro sem registrar senha ou outros dados sensíveis.
 
-## Próximos passos sugeridos
-
-1. Escolher uma solução de estado e injeção de dependência.
-2. Ampliar a cobertura de integração das políticas RLS em um projeto Supabase
-   local.
-3. Automatizar a aplicação das migrações no fluxo de publicação.
+Os critérios e o roteiro de validação desta entrega estão em
+`docs/dashboard_release_acceptance.md`.
