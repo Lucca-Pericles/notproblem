@@ -16,6 +16,8 @@ import '../features/auth/presentation/pages/email_confirmed_page.dart';
 import '../features/auth/presentation/pages/sign_in_page.dart';
 import '../features/auth/presentation/pages/sign_up_page.dart';
 import '../features/auth/presentation/widgets/auth_scope.dart';
+import '../features/dashboard/data/supabase_dashboard_repository.dart';
+import '../features/dashboard/domain/dashboard_repository.dart';
 import '../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../features/history/data/supabase_history_repository.dart';
 import '../features/history/domain/history_repository.dart';
@@ -44,6 +46,7 @@ class AgileKnowledgeApp extends StatefulWidget {
     this.actionFollowUpRepository,
     this.learningRecordRepository,
     this.historyRepository,
+    this.dashboardRepository,
     this.showEmailConfirmationNotification,
     super.key,
   });
@@ -55,6 +58,7 @@ class AgileKnowledgeApp extends StatefulWidget {
   final ActionFollowUpRepository? actionFollowUpRepository;
   final LearningRecordRepository? learningRecordRepository;
   final HistoryRepository? historyRepository;
+  final DashboardRepository? dashboardRepository;
   final bool? showEmailConfirmationNotification;
 
   @override
@@ -69,6 +73,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
   ActionFollowUpRepository? _actionFollowUpRepository;
   LearningRecordRepository? _learningRecordRepository;
   HistoryRepository? _historyRepository;
+  DashboardRepository? _dashboardRepository;
 
   @override
   void initState() {
@@ -83,6 +88,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
       _actionFollowUpRepository = widget.actionFollowUpRepository;
       _learningRecordRepository = widget.learningRecordRepository;
       _historyRepository = widget.historyRepository;
+      _dashboardRepository = widget.dashboardRepository;
     } else if (AppConfig.hasSupabaseCredentials) {
       _authController = AuthController(
         SupabaseAuthRepository(Supabase.instance.client),
@@ -104,6 +110,9 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
         Supabase.instance.client,
       );
       _historyRepository = SupabaseHistoryRepository(
+        Supabase.instance.client,
+      );
+      _dashboardRepository = SupabaseDashboardRepository(
         Supabase.instance.client,
       );
     }
@@ -131,7 +140,10 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
                 controller: controller,
                 show: widget.showEmailConfirmationNotification ??
                     AppConfig.isEmailConfirmationCallback,
-                child: _AuthGate(controller: controller),
+                child: _AuthGate(
+                  controller: controller,
+                  dashboardRepository: _dashboardRepository,
+                ),
               ),
             ),
       onGenerateRoute: controller == null
@@ -159,7 +171,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
     }
 
     final privatePage = switch (settings.name) {
-      AppRoutes.dashboard => const DashboardPage(),
+      AppRoutes.dashboard => DashboardPage(repository: _dashboardRepository),
       AppRoutes.occurrences =>
         OccurrencesPage(repository: _occurrenceRepository),
       AppRoutes.newOccurrence => NewOccurrencePage(
@@ -196,7 +208,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           followUpId: settings.arguments as String? ?? '',
           repository: _historyRepository,
         ),
-      _ => const DashboardPage(),
+      _ => DashboardPage(repository: _dashboardRepository),
     };
 
     return MaterialPageRoute(
@@ -213,9 +225,13 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
 }
 
 class _AuthGate extends StatelessWidget {
-  const _AuthGate({required this.controller});
+  const _AuthGate({
+    required this.controller,
+    required this.dashboardRepository,
+  });
 
   final AuthController controller;
+  final DashboardRepository? dashboardRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +248,7 @@ class _AuthGate extends StatelessWidget {
           return SignInPage(controller: controller);
         }
 
-        return const DashboardPage();
+        return DashboardPage(repository: dashboardRepository);
       },
     );
   }
