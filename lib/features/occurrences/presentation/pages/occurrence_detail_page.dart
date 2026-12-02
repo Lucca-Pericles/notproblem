@@ -130,6 +130,8 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
                     ],
                   ),
                 ],
+                const SizedBox(height: AppSpacing.sm),
+                _deleteButton(item),
               ],
             );
           }
@@ -166,10 +168,67 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
                   icon: const Icon(Icons.task_alt_rounded),
                   label: const Text('Causa e plano de ação'),
                 ),
+              _deleteButton(item),
             ],
           );
         },
       );
+
+  Widget _deleteButton(Occurrence item) => OutlinedButton.icon(
+        key: const Key('deleteOccurrence'),
+        onPressed: () => _delete(item),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.error,
+        ),
+        icon: const Icon(Icons.delete_outline),
+        label: const Text('Excluir ocorrência'),
+      );
+
+  Future<void> _delete(Occurrence item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Excluir ocorrência?'),
+        content: const Text(
+          'Esta ação é permanente e também exclui as investigações, ações e '
+          'aprendizados vinculados a esta ocorrência.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('confirmDeleteOccurrence'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await widget.repository!.delete(item.id);
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.occurrences,
+        (route) => false,
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível excluir a ocorrência.'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _openFiveWhys(Occurrence item) async {
     await Navigator.of(context).pushNamed(
       AppRoutes.investigations,

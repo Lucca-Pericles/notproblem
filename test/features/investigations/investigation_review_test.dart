@@ -171,6 +171,10 @@ class FakeConfirmedAuthRepository implements AuthRepository {
 class FakeOccurrenceRepository implements OccurrenceRepository {
   FakeOccurrenceRepository(this.occurrence);
   Occurrence occurrence;
+
+  @override
+  Future<void> delete(String id) => throw UnimplementedError();
+
   @override
   Future<Occurrence> create(NewOccurrence occurrence) =>
       throw UnimplementedError();

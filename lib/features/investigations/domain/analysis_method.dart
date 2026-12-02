@@ -102,31 +102,25 @@ class MethodRecommendationService {
         if (method.isActive) method.code: method,
     };
     final preferences = switch (situation) {
-      case ProblemSituationType.recurringProblem:
-        const [
+      ProblemSituationType.recurringProblem => const [
           AnalysisMethodType.fiveWhys,
           AnalysisMethodType.ishikawa,
         ],
-      case ProblemSituationType.manyCauses:
-        const [
+      ProblemSituationType.manyCauses => const [
           AnalysisMethodType.ishikawa,
           AnalysisMethodType.fiveWhys,
         ],
-      case ProblemSituationType.lackOfIdeas:
-        const [
+      ProblemSituationType.lackOfIdeas => const [
           AnalysisMethodType.brainstorming,
         ],
-      case ProblemSituationType.flawedProcess:
-        const [
+      ProblemSituationType.flawedProcess => const [
           AnalysisMethodType.processMapping,
           AnalysisMethodType.pdca,
         ],
-      case ProblemSituationType.needToTestImprovements:
-        const [
+      ProblemSituationType.needToTestImprovements => const [
           AnalysisMethodType.pdca,
         ],
-      case ProblemSituationType.lackOfPrioritization:
-        const [
+      ProblemSituationType.lackOfPrioritization => const [
           AnalysisMethodType.prioritizationMatrix,
         ],
     };

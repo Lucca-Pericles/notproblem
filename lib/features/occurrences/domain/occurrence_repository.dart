@@ -5,4 +5,5 @@ abstract interface class OccurrenceRepository {
   Future<List<Occurrence>> listMine();
   Future<Occurrence?> getById(String id);
   Future<Occurrence> updateContext(String id, String context);
+  Future<void> delete(String id);
 }

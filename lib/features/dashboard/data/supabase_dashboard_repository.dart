@@ -12,18 +12,12 @@ class SupabaseDashboardRepository implements DashboardRepository {
   Future<DashboardSummary> loadMine() async {
     final counts = await Future.wait<int>([
       _client.from('occurrences').count(),
-      _client.from('action_follow_ups').count().inFilter(
-        'status',
-        ['not_started', 'in_progress'],
-      ),
-      _client
-          .from('action_follow_ups')
-          .count()
-          .eq('status', 'completed'),
-      _client
-          .from('action_follow_ups')
-          .count()
-          .not('outcome', 'is', null),
+      _client.from('action_follow_ups').count().inFilter('status', [
+        'not_started',
+        'in_progress',
+      ]),
+      _client.from('action_follow_ups').count().eq('status', 'completed'),
+      _client.from('action_follow_ups').count().not('outcome', 'is', null),
     ]);
 
     return DashboardSummary(

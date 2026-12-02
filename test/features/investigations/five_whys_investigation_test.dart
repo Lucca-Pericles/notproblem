@@ -245,6 +245,9 @@ class FakeOccurrenceRepository implements OccurrenceRepository {
   final Occurrence occurrence;
 
   @override
+  Future<void> delete(String id) => throw UnimplementedError();
+
+  @override
   Future<Occurrence> create(NewOccurrence occurrence) =>
       throw UnimplementedError();
 
