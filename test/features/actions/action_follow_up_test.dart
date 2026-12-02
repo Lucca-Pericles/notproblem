@@ -291,6 +291,9 @@ class FakeAuthRepository implements AuthRepository {
 
 class FakeOccurrenceRepository implements OccurrenceRepository {
   @override
+  Future<void> delete(String id) => throw UnimplementedError();
+
+  @override
   Future<Occurrence> create(NewOccurrence occurrence) =>
       throw UnimplementedError();
   @override

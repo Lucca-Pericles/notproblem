@@ -171,9 +171,8 @@ class _MetricsGrid extends StatelessWidget {
         return Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.md,
-          children: cards
-              .map((card) => SizedBox(width: width, child: card))
-              .toList(),
+          children:
+              cards.map((card) => SizedBox(width: width, child: card)).toList(),
         );
       },
     );

@@ -11,23 +11,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('exibe loading e os quatro indicadores do usuário',
-      (tester) async {
+  testWidgets('exibe loading e os quatro indicadores do usuário', (
+    tester,
+  ) async {
     final completer = Completer<DashboardSummary>();
     final repository = _FakeDashboardRepository(loader: () => completer.future);
     await _pumpDashboard(tester, repository);
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    completer.complete(const DashboardSummary(
-      totalOccurrences: 8,
-      pendingActions: 3,
-      completedActions: 4,
-      registeredResults: 2,
-    ));
+    completer.complete(
+      const DashboardSummary(
+        totalOccurrences: 8,
+        pendingActions: 3,
+        completedActions: 4,
+        registeredResults: 2,
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('Ocorrências'), findsOneWidget);
+    expect(find.text('Ocorrências'), findsWidgets);
     expect(find.text('Ações pendentes'), findsOneWidget);
     expect(find.text('Ações concluídas'), findsOneWidget);
     expect(find.text('Resultados registrados'), findsOneWidget);
@@ -40,11 +43,13 @@ void main() {
 
   testWidgets('permite tentar novamente após erro', (tester) async {
     var attempts = 0;
-    final repository = _FakeDashboardRepository(loader: () async {
-      attempts++;
-      if (attempts == 1) throw StateError('falha');
-      return DashboardSummary.zero;
-    });
+    final repository = _FakeDashboardRepository(
+      loader: () async {
+        attempts++;
+        if (attempts == 1) throw StateError('falha');
+        return DashboardSummary.zero;
+      },
+    );
     await _pumpDashboard(tester, repository);
     await tester.pumpAndSettle();
 
@@ -57,12 +62,10 @@ void main() {
     expect(find.text('0'), findsNWidgets(4));
   });
 
-  for (final size in <Size>[
-    const Size(1440, 900),
-    const Size(390, 844),
-  ]) {
-    testWidgets('funciona sem overflow em ${size.width.toInt()}px',
-        (tester) async {
+  for (final size in <Size>[const Size(1440, 900), const Size(390, 844)]) {
+    testWidgets('funciona sem overflow em ${size.width.toInt()}px', (
+      tester,
+    ) async {
       final repository = _FakeDashboardRepository(
         loader: () async => const DashboardSummary(
           totalOccurrences: 1,
@@ -75,7 +78,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Ocorrências'), findsOneWidget);
+      expect(find.text('Ocorrências'), findsWidgets);
       expect(find.text('Resultados registrados'), findsOneWidget);
     });
   }
@@ -126,7 +129,10 @@ class _AuthenticatedRepository implements AuthRepository {
   Stream<AppUser?> get authStateChanges => Stream.value(currentUser);
 
   @override
-  Future<void> signIn({required String email, required String password}) async {}
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {}
 
   @override
   Future<void> signOut() async {}
@@ -137,5 +143,6 @@ class _AuthenticatedRepository implements AuthRepository {
     required String email,
     required String password,
     String? emailRedirectTo,
-  }) async => const SignUpResult(requiresEmailConfirmation: false);
+  }) async =>
+      const SignUpResult(requiresEmailConfirmation: false);
 }

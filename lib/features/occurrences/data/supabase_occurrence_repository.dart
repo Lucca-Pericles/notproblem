@@ -58,6 +58,17 @@ class SupabaseOccurrenceRepository implements OccurrenceRepository {
     return _fromRow(row);
   }
 
+  @override
+  Future<void> delete(String id) async {
+    final row = await _client
+        .from('occurrences')
+        .delete()
+        .eq('id', id)
+        .select('id')
+        .maybeSingle();
+    if (row == null) throw StateError('Ocorrência não pode ser excluída');
+  }
+
   Occurrence _fromRow(Map<String, dynamic> row) => Occurrence(
         id: row['id'] as String,
         title: row['title'] as String,

@@ -32,9 +32,7 @@ void main() {
           detailArguments = settings.arguments;
           return MaterialPageRoute<void>(
             settings: settings,
-            builder: (_) => const Scaffold(
-              body: Text('Detalhe da ocorrência'),
-            ),
+            builder: (_) => const Scaffold(body: Text('Detalhe da ocorrência')),
           );
         },
       ),
@@ -64,7 +62,8 @@ void main() {
 
     await tester.ensureVisible(find.byKey(const Key('occurrenceSubmit')));
     await tester.tap(find.byKey(const Key('occurrenceSubmit')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Ocorrência registrada'), findsOneWidget);
     expect(repository.created, isNotNull);
@@ -90,6 +89,11 @@ void main() {
 
 class _FakeOccurrenceRepository implements OccurrenceRepository {
   Occurrence? created;
+
+  @override
+  Future<void> delete(String id) async {
+    if (created?.id == id) created = null;
+  }
 
   @override
   Future<Occurrence> create(NewOccurrence occurrence) async {
@@ -131,7 +135,10 @@ class _FakeAuthRepository implements AuthRepository {
   Stream<AppUser?> get authStateChanges => Stream.value(currentUser);
 
   @override
-  Future<void> signIn({required String email, required String password}) async {}
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {}
 
   @override
   Future<void> signOut() async {}

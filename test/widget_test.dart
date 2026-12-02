@@ -292,6 +292,11 @@ class FakeOccurrenceRepository implements OccurrenceRepository {
   final List<Occurrence> items = [];
 
   @override
+  Future<void> delete(String id) async {
+    items.removeWhere((item) => item.id == id);
+  }
+
+  @override
   Future<Occurrence> create(NewOccurrence occurrence) async {
     lastCreated = Occurrence(
       id: 'occurrence-1',
