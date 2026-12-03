@@ -19,7 +19,6 @@ import '../../domain/action_follow_up.dart';
 import '../../domain/action_follow_up_repository.dart';
 import '../../domain/action_plan.dart';
 import '../../domain/action_plan_repository.dart';
-import '../action_route_arguments.dart';
 
 class ActionFollowUpPage extends StatefulWidget {
   const ActionFollowUpPage({
