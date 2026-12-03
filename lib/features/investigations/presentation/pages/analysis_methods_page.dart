@@ -50,6 +50,9 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
   late Future<_AnalysisMethodsData> _data;
   ProblemSituationType _situation = ProblemSituationType.recurringProblem;
 
+  bool get _isCatalogOverview =>
+      widget.occurrenceId.isEmpty && !widget.readOnly;
+
   @override
   void initState() {
     super.initState();
@@ -59,9 +62,11 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
   Future<_AnalysisMethodsData> _load() async {
     final methods = await widget.catalogRepository?.listAll() ??
         const <AnalysisMethodCatalogEntry>[];
-    final applications = await widget.applicationRepository
-            ?.listForOccurrence(widget.occurrenceId) ??
-        const <MethodApplication>[];
+    final applications = widget.occurrenceId.isEmpty
+        ? const <MethodApplication>[]
+        : await widget.applicationRepository
+                ?.listForOccurrence(widget.occurrenceId) ??
+            const <MethodApplication>[];
     return _AnalysisMethodsData(methods, applications);
   }
 
@@ -72,12 +77,16 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             PageHeader(
-              title: widget.readOnly
-                  ? 'Análises da ocorrência'
-                  : 'Escolher método de análise',
-              subtitle: widget.readOnly
-                  ? 'Consulte os métodos já aplicados sem iniciar uma nova análise.'
-                  : 'Use a recomendação como apoio e confirme a abordagem mais adequada.',
+              title: _isCatalogOverview
+                  ? 'Métodos de investigação'
+                  : widget.readOnly
+                      ? 'Análises da ocorrência'
+                      : 'Escolher método de análise',
+              subtitle: _isCatalogOverview
+                  ? 'Conheça as abordagens disponíveis e selecione uma ocorrência para iniciar uma análise.'
+                  : widget.readOnly
+                      ? 'Consulte os métodos já aplicados sem iniciar uma nova análise.'
+                      : 'Use a recomendação como apoio e confirme a abordagem mais adequada.',
             ),
             const SizedBox(height: AppSpacing.xl),
             FutureBuilder<_AnalysisMethodsData>(
@@ -89,10 +98,10 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                 if (snapshot.hasError) {
                   return const Text('Não foi possível carregar os métodos.');
                 }
-                final data = snapshot.data ?? const _AnalysisMethodsData([], []);
+                final data =
+                    snapshot.data ?? const _AnalysisMethodsData([], []);
                 final executableMethods = data.methods
-                    .where((method) =>
-                        _executableCodes.contains(method.code))
+                    .where((method) => _executableCodes.contains(method.code))
                     .toList(growable: false);
                 final historicalCodes = data.applications
                     .map((application) => application.methodCode)
@@ -107,7 +116,8 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                     .where((method) => !method.isActive)
                     .toList(growable: false);
                 if (widget.catalogRepository == null ||
-                    widget.applicationRepository == null) {
+                    (!_isCatalogOverview &&
+                        widget.applicationRepository == null)) {
                   return const Text(
                     'O catálogo de métodos não está configurado.',
                   );
@@ -124,15 +134,14 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                     'Nenhum método ativo está cadastrado no momento.',
                   );
                 }
-                final recommendations = widget.readOnly
+                final recommendations = widget.readOnly || _isCatalogOverview
                     ? const <AnalysisMethodCatalogEntry>[]
                     : const MethodRecommendationService().recommendFor(
                         _situation,
                         registeredMethods: activeMethods,
                       );
-                final recommendedCodes = recommendations
-                    .map((method) => method.code)
-                    .toSet();
+                final recommendedCodes =
+                    recommendations.map((method) => method.code).toSet();
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -153,61 +162,85 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                         const SizedBox(height: AppSpacing.md),
                       ],
                     ] else ...[
-                      SectionCard(
-                      child: DropdownButtonFormField<ProblemSituationType>(
-                        key: const Key('problemSituation'),
-                        initialValue: _situation,
-                        decoration: const InputDecoration(
-                          labelText: 'Qual situação você quer analisar?',
-                        ),
-                        items: [
-                          for (final situation in ProblemSituationType.values)
-                            DropdownMenuItem(
-                              value: situation,
-                              child: Text(situation.label),
+                      if (_isCatalogOverview)
+                        SectionCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Para aplicar um método, escolha primeiro a ocorrência que deseja investigar.',
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              FilledButton.icon(
+                                key: const Key('chooseOccurrenceToAnalyze'),
+                                onPressed: () =>
+                                    Navigator.of(context).pushReplacementNamed(
+                                  AppRoutes.occurrences,
+                                ),
+                                icon: const Icon(Icons.list_alt_outlined),
+                                label: const Text('Escolher ocorrência'),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        SectionCard(
+                          child: DropdownButtonFormField<ProblemSituationType>(
+                            key: const Key('problemSituation'),
+                            initialValue: _situation,
+                            decoration: const InputDecoration(
+                              labelText: 'Qual situação você quer analisar?',
                             ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _situation = value);
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    if (recommendations.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: AppSpacing.md),
-                        child: Text(
-                          'Não há método ativo cadastrado para esta situação. Escolha manualmente abaixo.',
+                            items: [
+                              for (final situation
+                                  in ProblemSituationType.values)
+                                DropdownMenuItem(
+                                  value: situation,
+                                  child: Text(situation.label),
+                                ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() => _situation = value);
+                              }
+                            },
+                          ),
                         ),
-                      ),
-                    for (final method in activeMethods) ...[
-                      _MethodCard(
-                        method: method,
-                        recommended: recommendedCodes.contains(method.code),
-                        onOpen: () => _open(method),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
-                    if (archivedMethods.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.lg),
-                      Text(
-                        'Análises anteriores',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      for (final method in archivedMethods) ...[
+                      if (!_isCatalogOverview && recommendations.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: AppSpacing.md),
+                          child: Text(
+                            'Não há método ativo cadastrado para esta situação. Escolha manualmente abaixo.',
+                          ),
+                        ),
+                      for (final method in activeMethods) ...[
                         _MethodCard(
                           method: method,
-                          recommended: false,
-                          archived: true,
-                          historicalOnly: true,
-                          onOpen: () => _open(method),
+                          recommended: recommendedCodes.contains(method.code),
+                          onOpen:
+                              _isCatalogOverview ? null : () => _open(method),
                         ),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                    ],
+                      if (archivedMethods.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        Text(
+                          'Análises anteriores',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (final method in archivedMethods) ...[
+                          _MethodCard(
+                            method: method,
+                            recommended: false,
+                            archived: true,
+                            historicalOnly: true,
+                            onOpen: () => _open(method),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                        ],
+                      ],
                     ],
                   ],
                 );
@@ -218,6 +251,10 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
       );
 
   Future<void> _open(AnalysisMethodCatalogEntry method) async {
+    if (widget.occurrenceId.isEmpty) {
+      await Navigator.of(context).pushReplacementNamed(AppRoutes.occurrences);
+      return;
+    }
     if (method.code == AnalysisMethodType.fiveWhys.code) {
       await Navigator.of(context).pushNamed(
         AppRoutes.investigations,
@@ -247,7 +284,7 @@ class _MethodCard extends StatelessWidget {
 
   final AnalysisMethodCatalogEntry method;
   final bool recommended;
-  final VoidCallback onOpen;
+  final VoidCallback? onOpen;
   final bool archived;
   final bool historicalOnly;
 
@@ -279,13 +316,14 @@ class _MethodCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text('Etapas: ${method.steps.join(' • ')}'),
             const SizedBox(height: AppSpacing.md),
-            FilledButton(
-              key: Key('open-${method.code}'),
-              onPressed: onOpen,
-              child: Text(
-                historicalOnly ? 'Abrir análise anterior' : 'Aplicar método',
+            if (onOpen != null)
+              FilledButton(
+                key: Key('open-${method.code}'),
+                onPressed: onOpen,
+                child: Text(
+                  historicalOnly ? 'Abrir análise anterior' : 'Aplicar método',
+                ),
               ),
-            ),
           ],
         ),
       );

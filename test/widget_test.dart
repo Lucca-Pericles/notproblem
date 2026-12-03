@@ -6,6 +6,10 @@ import 'package:agile_knowledge/features/auth/domain/app_user.dart';
 import 'package:agile_knowledge/features/auth/domain/auth_repository.dart';
 import 'package:agile_knowledge/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:agile_knowledge/features/auth/presentation/pages/email_confirmed_page.dart';
+import 'package:agile_knowledge/features/investigations/domain/analysis_method_catalog.dart';
+import 'package:agile_knowledge/features/investigations/domain/method_application.dart';
+import 'package:agile_knowledge/features/investigations/domain/method_application_repository.dart';
+import 'package:agile_knowledge/features/investigations/domain/method_catalog_repository.dart';
 import 'package:agile_knowledge/features/occurrences/domain/occurrence.dart';
 import 'package:agile_knowledge/features/occurrences/domain/occurrence_repository.dart';
 import 'package:flutter/material.dart';
@@ -216,6 +220,39 @@ void main() {
     expect(find.text('Olá, Ana'), findsOneWidget);
   });
 
+  testWidgets('rota Investigações sem ocorrência apresenta todos os métodos',
+      (tester) async {
+    final applications = FakeMethodApplicationRepository();
+    await tester.pumpWidget(
+      AgileKnowledgeApp(
+        authRepository: FakeAuthRepository(
+          initialUser: const AppUser(
+            id: 'user-1',
+            name: 'Gustavo',
+            email: 'gustavo@exemplo.com',
+            isEmailConfirmed: true,
+          ),
+        ),
+        methodCatalogRepository: FakeMethodCatalogRepository(),
+        methodApplicationRepository: applications,
+      ),
+    );
+
+    final context = tester.element(find.byType(Scaffold).first);
+    Navigator.of(context).pushNamed(AppRoutes.investigations);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Métodos de investigação'), findsOneWidget);
+    expect(find.text('5 Porquês'), findsOneWidget);
+    expect(find.text('Diagrama de Ishikawa'), findsOneWidget);
+    expect(find.text('Ciclo PDCA'), findsOneWidget);
+    expect(find.text('Matriz de Priorização'), findsOneWidget);
+    expect(find.text('Investigação com 5 Porquês'), findsNothing);
+    expect(find.text('Aplicar método'), findsNothing);
+    expect(find.byKey(const Key('chooseOccurrenceToAnalyze')), findsOneWidget);
+    expect(applications.requestedOccurrenceIds, isEmpty);
+  });
+
   test('ocorrência nova começa como Registrada', () async {
     final occurrences = FakeOccurrenceRepository();
     final occurrence = await occurrences.create(
@@ -340,4 +377,88 @@ class FakeOccurrenceRepository implements OccurrenceRepository {
     items[items.indexWhere((item) => item.id == id)] = updated;
     return updated;
   }
+}
+
+class FakeMethodCatalogRepository implements MethodCatalogRepository {
+  static const _steps = ['Etapa 1'];
+
+  @override
+  Future<List<AnalysisMethodCatalogEntry>> listAll() async => [
+        AnalysisMethodCatalogEntry(
+          code: 'five_whys',
+          title: '5 Porquês',
+          purpose: 'Investigar a causa raiz.',
+          limitations: 'Pode simplificar problemas complexos.',
+          steps: _steps,
+        ),
+        AnalysisMethodCatalogEntry(
+          code: 'ishikawa',
+          title: 'Diagrama de Ishikawa',
+          purpose: 'Organizar causas possíveis.',
+          limitations: 'Exige priorização posterior.',
+          steps: _steps,
+        ),
+        AnalysisMethodCatalogEntry(
+          code: 'pdca',
+          title: 'Ciclo PDCA',
+          purpose: 'Testar melhorias de forma iterativa.',
+          limitations: 'Depende de critérios de verificação.',
+          steps: _steps,
+        ),
+        AnalysisMethodCatalogEntry(
+          code: 'prioritization_matrix',
+          title: 'Matriz de Priorização',
+          purpose: 'Ordenar alternativas por critérios.',
+          limitations: 'Depende de estimativas realistas.',
+          steps: _steps,
+        ),
+      ];
+
+  @override
+  Future<List<AnalysisMethodCatalogEntry>> listActive() async => listAll();
+
+  @override
+  Future<void> archive(String methodCode) async {}
+
+  @override
+  Future<void> restore(String methodCode) async {}
+}
+
+class FakeMethodApplicationRepository implements MethodApplicationRepository {
+  final requestedOccurrenceIds = <String>[];
+
+  @override
+  Future<List<MethodApplication>> listForOccurrence(String occurrenceId) async {
+    requestedOccurrenceIds.add(occurrenceId);
+    return [];
+  }
+
+  @override
+  Future<MethodApplication?> find({
+    required String occurrenceId,
+    required String methodCode,
+  }) async =>
+      null;
+
+  @override
+  Future<MethodApplication> getOrCreate({
+    required String occurrenceId,
+    required String methodCode,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<MethodApplication> saveDraft({
+    required String applicationId,
+    required Map<String, dynamic> answers,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<MethodApplication> complete({
+    required String applicationId,
+    required Map<String, dynamic> answers,
+    required Map<String, dynamic> finalSummary,
+  }) =>
+      throw UnimplementedError();
 }
