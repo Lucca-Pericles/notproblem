@@ -211,6 +211,8 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
                 ? settings.arguments! as String
                 : '',
           );
+    final investigationOccurrenceId =
+        settings.arguments is String ? settings.arguments! as String : '';
 
     final privatePage = switch (settings.name) {
       AppRoutes.dashboard => DashboardPage(repository: _dashboardRepository),
@@ -224,11 +226,17 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           repository: _occurrenceRepository,
           fiveWhysRepository: _fiveWhysRepository,
         ),
-      AppRoutes.investigations => InvestigationPage(
-          occurrenceId: settings.arguments as String? ?? '',
-          occurrenceRepository: _occurrenceRepository,
-          fiveWhysRepository: _fiveWhysRepository,
-        ),
+      AppRoutes.investigations => investigationOccurrenceId.isEmpty
+          ? AnalysisMethodsPage(
+              occurrenceId: '',
+              catalogRepository: _methodCatalogRepository,
+              applicationRepository: _methodApplicationRepository,
+            )
+          : InvestigationPage(
+              occurrenceId: investigationOccurrenceId,
+              occurrenceRepository: _occurrenceRepository,
+              fiveWhysRepository: _fiveWhysRepository,
+            ),
       AppRoutes.analysisMethods => AnalysisMethodsPage(
           occurrenceId: methodsArguments.occurrenceId,
           readOnly: methodsArguments.readOnly,
