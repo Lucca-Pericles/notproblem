@@ -402,4 +402,3 @@ class _PrivateRoute extends StatelessWidget {
     );
   }
 }
-
