@@ -7,6 +7,9 @@ import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../actions/domain/action_follow_up.dart';
+import '../../../investigations/presentation/pages/analysis_methods_page.dart';
+import '../../../investigations/presentation/pages/guided_analysis_page.dart';
+import '../../../occurrences/domain/occurrence.dart';
 import '../../domain/history_repository.dart';
 import '../../domain/investigation_history_entry.dart';
 
@@ -21,7 +24,7 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   List<InvestigationHistoryEntry> _items = const [];
-  ActionFollowUpStatus? _status;
+  OccurrenceStatus? _stage;
   ActionOutcome? _outcome;
   bool _loading = true;
   bool _failed = false;
@@ -44,7 +47,7 @@ class _HistoryPageState extends State<HistoryPage> {
     });
     try {
       final items = await repository.listMine(
-        status: _status,
+        stage: _stage,
         outcome: _outcome,
       );
       if (!mounted) return;
@@ -104,17 +107,17 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  Widget _statusFilter() => DropdownButtonFormField<ActionFollowUpStatus?>(
+  Widget _statusFilter() => DropdownButtonFormField<OccurrenceStatus?>(
         key: const Key('historyStatusFilter'),
-        initialValue: _status,
+        initialValue: _stage,
         decoration: const InputDecoration(labelText: 'Status'),
         items: [
           const DropdownMenuItem(value: null, child: Text('Todos os status')),
-          for (final status in ActionFollowUpStatus.values)
+          for (final status in OccurrenceStatus.values)
             DropdownMenuItem(value: status, child: Text(status.label)),
         ],
         onChanged: (value) {
-          setState(() => _status = value);
+          setState(() => _stage = value);
           _load();
         },
       );
@@ -171,11 +174,47 @@ class _HistoryPageState extends State<HistoryPage> {
         entry: _items[index],
         onTap: widget.repository == null
             ? null
-            : () => Navigator.of(context).pushNamed(
-                  AppRoutes.historyDetail,
-                  arguments: _items[index].followUpId,
-                ),
+            : () => _open(_items[index]),
       ),
+    );
+  }
+
+  void _open(InvestigationHistoryEntry entry) {
+    if (!entry.isPartial) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.historyDetail,
+        arguments: entry.followUpId,
+      );
+      return;
+    }
+    if (entry.actionPlanId != null ||
+        entry.stage == OccurrenceStatus.actionPlanned) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.actions,
+        arguments: entry.occurrenceId,
+      );
+      return;
+    }
+    if (entry.methodApplicationId != null && entry.analysisMethod != null) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.guidedAnalysis,
+        arguments: GuidedAnalysisArguments(
+          occurrenceId: entry.occurrenceId,
+          method: entry.analysisMethod!,
+        ),
+      );
+      return;
+    }
+    if (entry.investigationId != null) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.investigations,
+        arguments: entry.occurrenceId,
+      );
+      return;
+    }
+    Navigator.of(context).pushNamed(
+      AppRoutes.analysisMethods,
+      arguments: AnalysisMethodsArguments(occurrenceId: entry.occurrenceId),
     );
   }
 }
@@ -189,7 +228,7 @@ class _HistoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      key: Key('history-entry-${entry.followUpId}'),
+      key: Key('history-entry-${entry.id}'),
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Padding(
@@ -208,15 +247,15 @@ class _HistoryTile extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  Text(entry.probableCause),
+                  Text(entry.isPartial ? entry.methodUsed : entry.probableCause),
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
                     children: [
                       StatusBadge(
-                        label: entry.status.label,
-                        tone: _statusTone(entry.status),
+                        label: entry.stage.label,
+                        tone: _stageTone(entry.stage),
                       ),
                       StatusBadge(
                         label: entry.outcome?.label ?? 'Sem classificação',
@@ -240,11 +279,11 @@ class _HistoryTile extends StatelessWidget {
   }
 }
 
-BadgeTone _statusTone(ActionFollowUpStatus status) => switch (status) {
-      ActionFollowUpStatus.notStarted => BadgeTone.warning,
-      ActionFollowUpStatus.inProgress => BadgeTone.info,
-      ActionFollowUpStatus.completed => BadgeTone.success,
-      ActionFollowUpStatus.cancelled => BadgeTone.danger,
+BadgeTone _stageTone(OccurrenceStatus status) => switch (status) {
+      OccurrenceStatus.registered => BadgeTone.warning,
+      OccurrenceStatus.investigating => BadgeTone.info,
+      OccurrenceStatus.actionPlanned => BadgeTone.warning,
+      OccurrenceStatus.completed => BadgeTone.success,
     };
 
 BadgeTone _outcomeTone(ActionOutcome? outcome) => switch (outcome) {
