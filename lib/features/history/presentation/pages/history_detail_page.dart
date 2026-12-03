@@ -125,13 +125,16 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       );
 
   Widget _investigation(InvestigationHistoryEntry entry) => SectionCard(
-        title: 'Investigação — 5 Porquês',
+        title: 'Investigação — ${entry.methodUsed}',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var index = 0; index < entry.fiveWhys.length; index++)
-              if (entry.fiveWhys[index].isNotEmpty)
-                _field('${index + 1}º porquê', entry.fiveWhys[index]),
+            if (entry.analysisSummary != null)
+              _field('Resumo final', entry.analysisSummary!)
+            else
+              for (var index = 0; index < entry.fiveWhys.length; index++)
+                if (entry.fiveWhys[index].isNotEmpty)
+                  _field('${index + 1}º porquê', entry.fiveWhys[index]),
           ],
         ),
       );

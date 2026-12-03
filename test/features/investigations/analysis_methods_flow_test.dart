@@ -2,6 +2,8 @@ import 'package:agile_knowledge/features/auth/domain/app_user.dart';
 import 'package:agile_knowledge/features/auth/domain/auth_repository.dart';
 import 'package:agile_knowledge/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:agile_knowledge/features/auth/presentation/widgets/auth_scope.dart';
+import 'package:agile_knowledge/features/actions/presentation/action_route_arguments.dart';
+import 'package:agile_knowledge/app/app_routes.dart';
 import 'package:agile_knowledge/features/investigations/domain/analysis_method_catalog.dart';
 import 'package:agile_knowledge/features/investigations/domain/method_application.dart';
 import 'package:agile_knowledge/features/investigations/domain/method_application_repository.dart';
@@ -45,6 +47,7 @@ void main() {
 
   testWidgets('valida, conclui PDCA e exibe o resumo final', (tester) async {
     final repository = _FakeApplicationRepository();
+    Object? actionArguments;
     await _pump(
       tester,
       GuidedAnalysisPage(
@@ -54,6 +57,15 @@ void main() {
         ),
         repository: repository,
       ),
+      onGenerateRoute: (settings) {
+        if (settings.name == AppRoutes.actions) {
+          actionArguments = settings.arguments;
+        }
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const Scaffold(body: Text('Ação')),
+        );
+      },
     );
 
     final fields = find.byType(TextFormField);
@@ -67,6 +79,15 @@ void main() {
     expect(repository.completedAnswers?['plan'], 'Planejar checklist');
     expect(find.text('Resumo final'), findsOneWidget);
     expect(find.textContaining('Plan: Planejar checklist'), findsOneWidget);
+    expect(find.byKey(const Key('actionPlanFromMethod')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('actionPlanFromMethod')));
+    await tester.pumpAndSettle();
+
+    expect(actionArguments, isA<ActionRouteArguments>());
+    final routeArguments = actionArguments! as ActionRouteArguments;
+    expect(routeArguments.occurrenceId, 'occurrence-1');
+    expect(routeArguments.methodApplicationId, 'application-new');
+    expect(routeArguments.investigationId, isNull);
   });
 
   testWidgets('modo histórico não oferece novo método em ocorrência encerrada',
@@ -126,7 +147,11 @@ AnalysisMethodCatalogEntry _method(
       archivedAt: archivedAt,
     );
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  RouteFactory? onGenerateRoute,
+}) async {
   tester.view.physicalSize = const Size(1400, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -135,6 +160,7 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   addTearDown(controller.dispose);
   await tester.pumpWidget(
     MaterialApp(
+      onGenerateRoute: onGenerateRoute,
       home: AuthScope(controller: controller, child: child),
     ),
   );

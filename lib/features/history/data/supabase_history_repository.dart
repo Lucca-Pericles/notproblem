@@ -30,6 +30,11 @@ class SupabaseHistoryRepository implements HistoryRepository {
       occurrence:occurrences(id,title,project,occurred_on,context,impact),
       investigation:five_why_investigations!action_plans_investigation_occurrence_fkey(
         id,answer_1,answer_2,answer_3,answer_4,answer_5
+      ),
+      method_application:method_applications!action_plans_method_application_occurrence_fkey(
+        id,
+        final_summary,
+        method:analysis_methods!method_applications_method_code_fkey(title)
       )
     )
   ''';
@@ -62,7 +67,20 @@ class SupabaseHistoryRepository implements HistoryRepository {
   InvestigationHistoryEntry _fromRow(Map<String, dynamic> row) {
     final plan = _relatedMap(row['plan'])!;
     final occurrence = _relatedMap(plan['occurrence'])!;
-    final investigation = _relatedMap(plan['investigation'])!;
+    final investigation =
+        _relatedMap(plan['investigation'], isRequired: false);
+    final methodApplication =
+        _relatedMap(plan['method_application'], isRequired: false);
+    if (investigation == null && methodApplication == null) {
+      throw const FormatException('Ciclo da investigação sem origem.');
+    }
+    final method = methodApplication == null
+        ? null
+        : _relatedMap(methodApplication['method'], isRequired: false);
+    final rawSummary = methodApplication?['final_summary'];
+    final summary = rawSummary is Map
+        ? Map<String, dynamic>.from(rawSummary)['text'] as String?
+        : null;
     final learning = _relatedMap(row['learning'], isRequired: false);
     final notes = _relatedList(row['notes'])
         .map(
@@ -82,10 +100,13 @@ class SupabaseHistoryRepository implements HistoryRepository {
       occurredOn: DateTime.parse(occurrence['occurred_on'] as String),
       context: occurrence['context'] as String,
       impact: occurrence['impact'] as String,
-      investigationId: investigation['id'] as String,
+      investigationId: investigation?['id'] as String?,
+      methodApplicationId: methodApplication?['id'] as String?,
+      methodUsed: method?['title'] as String? ?? '5 Porquês',
+      analysisSummary: summary,
       fiveWhys: [
         for (var index = 1; index <= 5; index++)
-          (investigation['answer_$index'] as String?) ?? '',
+          (investigation?['answer_$index'] as String?) ?? '',
       ],
       probableCause: plan['probable_cause'] as String,
       action: plan['action'] as String,

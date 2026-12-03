@@ -7,6 +7,8 @@ import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../investigations/domain/five_whys_investigation.dart';
 import '../../../investigations/domain/five_whys_repository.dart';
+import '../../../investigations/domain/method_application.dart';
+import '../../../investigations/domain/method_application_repository.dart';
 import '../../../investigations/presentation/pages/analysis_methods_page.dart';
 import '../../domain/occurrence.dart';
 import '../../domain/occurrence_repository.dart';
@@ -16,11 +18,13 @@ class OccurrenceDetailPage extends StatefulWidget {
     required this.occurrenceId,
     this.repository,
     this.fiveWhysRepository,
+    this.methodApplicationRepository,
     super.key,
   });
   final String occurrenceId;
   final OccurrenceRepository? repository;
   final FiveWhysRepository? fiveWhysRepository;
+  final MethodApplicationRepository? methodApplicationRepository;
   @override
   State<OccurrenceDetailPage> createState() => _OccurrenceDetailPageState();
 }
@@ -28,11 +32,13 @@ class OccurrenceDetailPage extends StatefulWidget {
 class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
   late Future<Occurrence?> _future;
   late Future<FiveWhysInvestigation?> _fiveWhysFuture;
+  late Future<List<MethodApplication>> _methodApplicationsFuture;
   @override
   void initState() {
     super.initState();
     _future = _load();
     _fiveWhysFuture = _loadFiveWhys();
+    _methodApplicationsFuture = _loadMethodApplications();
   }
 
   Future<Occurrence?> _load() =>
@@ -43,6 +49,11 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
       widget.occurrenceId.isEmpty || widget.fiveWhysRepository == null
           ? Future.value(null)
           : widget.fiveWhysRepository!.findByOccurrence(widget.occurrenceId);
+  Future<List<MethodApplication>> _loadMethodApplications() =>
+      widget.occurrenceId.isEmpty || widget.methodApplicationRepository == null
+          ? Future.value(const <MethodApplication>[])
+          : widget.methodApplicationRepository!
+              .listForOccurrence(widget.occurrenceId);
   @override
   Widget build(BuildContext context) => AppShell(
       currentRoute: AppRoutes.occurrences,
@@ -92,7 +103,20 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
               'Não foi possível verificar o estado da investigação.',
             );
           }
-          final fiveWhysCompleted = snapshot.data?.isCompleted ?? false;
+          return FutureBuilder<List<MethodApplication>>(
+            future: _methodApplicationsFuture,
+            builder: (context, methodSnapshot) {
+              if (methodSnapshot.connectionState != ConnectionState.done) {
+                return const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                );
+              }
+              final fiveWhysCompleted = snapshot.data?.isCompleted ?? false;
+              final methodCompleted = methodSnapshot.data
+                      ?.any((application) => application.isCompleted) ??
+                  false;
+              final analysisCompleted = fiveWhysCompleted || methodCompleted;
           final locked = item.status == OccurrenceStatus.actionPlanned ||
               item.status == OccurrenceStatus.completed;
           if (locked) {
@@ -109,18 +133,19 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
                   icon: const Icon(Icons.auto_awesome_mosaic_outlined),
                   label: const Text('Ver métodos e análises'),
                 ),
-                if (fiveWhysCompleted) ...[
+                if (analysisCompleted) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
                     children: [
-                      OutlinedButton.icon(
-                        key: const Key('openFiveWhys'),
-                        onPressed: () => _openFiveWhys(item),
-                        icon: const Icon(Icons.visibility_outlined),
-                        label: const Text('Ver análise dos 5 Porquês'),
-                      ),
+                      if (fiveWhysCompleted)
+                        OutlinedButton.icon(
+                          key: const Key('openFiveWhys'),
+                          onPressed: () => _openFiveWhys(item),
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: const Text('Ver análise dos 5 Porquês'),
+                        ),
                       FilledButton.icon(
                         key: const Key('openActionPlan'),
                         onPressed: () => _openActionPlan(item),
@@ -161,7 +186,7 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
                 onPressed: () => _edit(item),
                 child: const Text('Editar contexto'),
               ),
-              if (fiveWhysCompleted)
+              if (analysisCompleted)
                 OutlinedButton.icon(
                   key: const Key('openActionPlan'),
                   onPressed: () => _openActionPlan(item),
@@ -170,6 +195,8 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
                 ),
               _deleteButton(item),
             ],
+              );
+            },
           );
         },
       );
@@ -238,6 +265,7 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
       setState(() {
         _future = _load();
         _fiveWhysFuture = _loadFiveWhys();
+        _methodApplicationsFuture = _loadMethodApplications();
       });
     }
   }
@@ -257,6 +285,7 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
       setState(() {
         _future = _load();
         _fiveWhysFuture = _loadFiveWhys();
+        _methodApplicationsFuture = _loadMethodApplications();
       });
     }
   }

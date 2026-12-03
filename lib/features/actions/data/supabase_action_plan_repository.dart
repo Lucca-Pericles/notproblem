@@ -69,7 +69,10 @@ class SupabaseActionPlanRepository implements ActionPlanRepository {
       {
         if (includeReferences) ...{
           'occurrence_id': plan.occurrenceId,
-          'investigation_id': plan.investigationId,
+          if (plan.investigationId != null)
+            'investigation_id': plan.investigationId,
+          if (plan.methodApplicationId != null)
+            'method_application_id': plan.methodApplicationId,
         },
         'probable_cause': _text(plan.probableCause, 4000),
         'action': _text(plan.action, 4000),
@@ -103,7 +106,8 @@ class SupabaseActionPlanRepository implements ActionPlanRepository {
   ActionPlan _fromRow(Map<String, dynamic> row) => ActionPlan(
         id: row['id'] as String,
         occurrenceId: row['occurrence_id'] as String,
-        investigationId: row['investigation_id'] as String,
+        investigationId: row['investigation_id'] as String?,
+        methodApplicationId: row['method_application_id'] as String?,
         probableCause: row['probable_cause'] as String,
         action: row['action'] as String,
         responsible: row['responsible'] as String,

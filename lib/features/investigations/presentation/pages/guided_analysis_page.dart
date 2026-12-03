@@ -5,6 +5,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../actions/presentation/action_route_arguments.dart';
 import '../../domain/analysis_method_catalog.dart';
 import '../../domain/ishikawa_analysis.dart';
 import '../../domain/method_application.dart';
@@ -111,7 +112,11 @@ class _GuidedAnalysisPageState extends State<GuidedAnalysisPage> {
             else if (_application == null)
               const Center(child: CircularProgressIndicator())
             else if (_application!.isCompleted)
-              _CompletedSummary(summary: _application!.finalSummary!)
+              _CompletedSummary(
+                summary: _application!.finalSummary!,
+                occurrenceId: widget.arguments.occurrenceId,
+                applicationId: _application!.id,
+              )
             else
               Form(
                 key: _formKey,
@@ -368,8 +373,14 @@ class _MatrixFields extends StatelessWidget {
 }
 
 class _CompletedSummary extends StatelessWidget {
-  const _CompletedSummary({required this.summary});
+  const _CompletedSummary({
+    required this.summary,
+    required this.occurrenceId,
+    required this.applicationId,
+  });
   final Map<String, dynamic> summary;
+  final String occurrenceId;
+  final String applicationId;
 
   @override
   Widget build(BuildContext context) {
@@ -385,6 +396,19 @@ class _CompletedSummary extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             SelectableText(text),
+            const SizedBox(height: AppSpacing.md),
+            FilledButton.icon(
+              key: const Key('actionPlanFromMethod'),
+              onPressed: () => Navigator.of(context).pushNamed(
+                AppRoutes.actions,
+                arguments: ActionRouteArguments(
+                  occurrenceId: occurrenceId,
+                  methodApplicationId: applicationId,
+                ),
+              ),
+              icon: const Icon(Icons.task_alt_rounded),
+              label: const Text('Registrar plano de ação'),
+            ),
           ],
         ),
       );

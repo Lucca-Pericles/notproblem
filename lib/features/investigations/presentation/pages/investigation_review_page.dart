@@ -14,12 +14,16 @@ import '../../../occurrences/domain/occurrence.dart';
 import '../../../occurrences/domain/occurrence_repository.dart';
 import '../../domain/five_whys_investigation.dart';
 import '../../domain/five_whys_repository.dart';
+import '../../domain/method_application.dart';
+import '../../domain/method_application_repository.dart';
+import 'analysis_methods_page.dart';
 
 class InvestigationReviewPage extends StatefulWidget {
   const InvestigationReviewPage({
     required this.occurrenceId,
     this.occurrenceRepository,
     this.fiveWhysRepository,
+    this.methodApplicationRepository,
     this.actionPlanRepository,
     super.key,
   });
@@ -27,6 +31,7 @@ class InvestigationReviewPage extends StatefulWidget {
   final String occurrenceId;
   final OccurrenceRepository? occurrenceRepository;
   final FiveWhysRepository? fiveWhysRepository;
+  final MethodApplicationRepository? methodApplicationRepository;
   final ActionPlanRepository? actionPlanRepository;
 
   @override
@@ -37,6 +42,7 @@ class InvestigationReviewPage extends StatefulWidget {
 class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
   Occurrence? _occurrence;
   FiveWhysInvestigation? _investigation;
+  MethodApplication? _methodApplication;
   ActionPlan? _plan;
   bool _loading = true;
   bool _concluding = false;
@@ -44,9 +50,13 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
 
   bool get _isReady =>
       _occurrence?.status == OccurrenceStatus.investigating &&
-      _investigation?.isCompleted == true &&
-      _investigation?.isReadyForReview == true &&
+      _analysisCompleted &&
       _planIsComplete;
+
+  bool get _analysisCompleted =>
+      (_investigation?.isCompleted == true &&
+          _investigation?.isReadyForReview == true) ||
+      _methodApplication?.isCompleted == true;
 
   bool get _planIsComplete {
     final plan = _plan;
@@ -74,10 +84,11 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
   Future<void> _load() async {
     final occurrenceRepository = widget.occurrenceRepository;
     final fiveWhysRepository = widget.fiveWhysRepository;
+    final methodApplicationRepository = widget.methodApplicationRepository;
     final actionPlanRepository = widget.actionPlanRepository;
     if (widget.occurrenceId.isEmpty ||
         occurrenceRepository == null ||
-        fiveWhysRepository == null ||
+        (fiveWhysRepository == null && methodApplicationRepository == null) ||
         actionPlanRepository == null) {
       if (mounted) setState(() => _loading = false);
       return;
@@ -91,13 +102,25 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
       final occurrence =
           await occurrenceRepository.getById(widget.occurrenceId);
       final investigation =
-          await fiveWhysRepository.findByOccurrence(widget.occurrenceId);
+          await fiveWhysRepository?.findByOccurrence(widget.occurrenceId);
       final plan =
           await actionPlanRepository.findByOccurrence(widget.occurrenceId);
+      final applications = await methodApplicationRepository
+              ?.listForOccurrence(widget.occurrenceId) ??
+          const <MethodApplication>[];
+      MethodApplication? methodApplication;
+      for (final application in applications) {
+        if (application.id == plan?.methodApplicationId &&
+            application.isCompleted) {
+          methodApplication = application;
+          break;
+        }
+      }
       if (!mounted) return;
       setState(() {
         _occurrence = occurrence;
         _investigation = investigation;
+        _methodApplication = methodApplication;
         _plan = plan;
         _loading = false;
       });
@@ -151,7 +174,7 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
       children: [
         _occurrenceCard(),
         const SizedBox(height: AppSpacing.lg),
-        _fiveWhysCard(),
+        _analysisCard(),
         const SizedBox(height: AppSpacing.lg),
         _actionPlanCard(),
         const SizedBox(height: AppSpacing.lg),
@@ -200,7 +223,37 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
     );
   }
 
-  Widget _fiveWhysCard() {
+  Widget _analysisCard() {
+    final methodApplication = _methodApplication;
+    if (methodApplication != null) {
+      final summary = methodApplication.finalSummary?['text'];
+      return SectionCard(
+        title: 'Resumo da análise',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(summary is String ? summary : 'Resumo indisponível.'),
+            const SizedBox(height: AppSpacing.md),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                key: const Key('editReviewMethodAnalysis'),
+                onPressed: _isEditable
+                    ? () => _open(
+                          AppRoutes.analysisMethods,
+                          arguments: AnalysisMethodsArguments(
+                            occurrenceId: _occurrence!.id,
+                          ),
+                        )
+                    : null,
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Editar análise'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final investigation = _investigation;
     return SectionCard(
       title: 'Respostas dos 5 Porquês',
@@ -324,8 +377,11 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
     );
   }
 
-  Future<void> _open(String route) async {
-    await Navigator.of(context).pushNamed(route, arguments: _occurrence!.id);
+  Future<void> _open(String route, {Object? arguments}) async {
+    await Navigator.of(context).pushNamed(
+      route,
+      arguments: arguments ?? _occurrence!.id,
+    );
     if (mounted) await _load();
   }
 

@@ -9,7 +9,10 @@ class InvestigationHistoryEntry {
     required this.occurredOn,
     required this.context,
     required this.impact,
-    required this.investigationId,
+    this.investigationId,
+    this.methodApplicationId,
+    this.methodUsed = '5 Porquês',
+    this.analysisSummary,
     required List<String> fiveWhys,
     required this.probableCause,
     required this.action,
@@ -34,7 +37,10 @@ class InvestigationHistoryEntry {
   final DateTime occurredOn;
   final String context;
   final String impact;
-  final String investigationId;
+  final String? investigationId;
+  final String? methodApplicationId;
+  final String methodUsed;
+  final String? analysisSummary;
   final List<String> fiveWhys;
   final String probableCause;
   final String action;

@@ -8,6 +8,7 @@ import '../features/actions/data/supabase_action_follow_up_repository.dart';
 import '../features/actions/domain/action_follow_up_repository.dart';
 import '../features/actions/domain/action_plan_repository.dart';
 import '../features/actions/presentation/pages/action_follow_up_page.dart';
+import '../features/actions/presentation/action_route_arguments.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/controllers/auth_controller.dart';
@@ -213,6 +214,12 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           );
     final investigationOccurrenceId =
         settings.arguments is String ? settings.arguments! as String : '';
+    final actionArguments = settings.arguments is ActionRouteArguments
+        ? settings.arguments! as ActionRouteArguments
+        : ActionRouteArguments(
+            occurrenceId:
+                settings.arguments is String ? settings.arguments! as String : '',
+          );
 
     final privatePage = switch (settings.name) {
       AppRoutes.dashboard => DashboardPage(repository: _dashboardRepository),
@@ -225,6 +232,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           occurrenceId: settings.arguments as String? ?? '',
           repository: _occurrenceRepository,
           fiveWhysRepository: _fiveWhysRepository,
+          methodApplicationRepository: _methodApplicationRepository,
         ),
       AppRoutes.investigations => investigationOccurrenceId.isEmpty
           ? AnalysisMethodsPage(
@@ -254,12 +262,16 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           occurrenceId: settings.arguments as String? ?? '',
           occurrenceRepository: _occurrenceRepository,
           fiveWhysRepository: _fiveWhysRepository,
+          methodApplicationRepository: _methodApplicationRepository,
           actionPlanRepository: _actionPlanRepository,
         ),
       AppRoutes.actions => ActionFollowUpPage(
-          occurrenceId: settings.arguments as String? ?? '',
+          occurrenceId: actionArguments.occurrenceId,
+          investigationId: actionArguments.investigationId,
+          methodApplicationId: actionArguments.methodApplicationId,
           occurrenceRepository: _occurrenceRepository,
           fiveWhysRepository: _fiveWhysRepository,
+          methodApplicationRepository: _methodApplicationRepository,
           actionPlanRepository: _actionPlanRepository,
           actionFollowUpRepository: _actionFollowUpRepository,
         ),

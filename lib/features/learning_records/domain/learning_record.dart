@@ -8,6 +8,7 @@
     required this.createdAt,
     this.occurrenceId,
     this.investigationId,
+    this.methodApplicationId,
     this.methodUsed,
     this.actionTaken,
     this.tags = const [],
@@ -21,6 +22,7 @@
   final DateTime createdAt;
   final String? occurrenceId;
   final String? investigationId;
+  final String? methodApplicationId;
   final String? methodUsed;
   final String? actionTaken;
   final List<String> tags;
@@ -41,6 +43,7 @@
     DateTime? createdAt,
     String? occurrenceId,
     String? investigationId,
+    String? methodApplicationId,
     String? methodUsed,
     String? actionTaken,
     List<String>? tags,
@@ -54,6 +57,7 @@
       createdAt: createdAt ?? this.createdAt,
       occurrenceId: occurrenceId ?? this.occurrenceId,
       investigationId: investigationId ?? this.investigationId,
+      methodApplicationId: methodApplicationId ?? this.methodApplicationId,
       methodUsed: methodUsed ?? this.methodUsed,
       actionTaken: actionTaken ?? this.actionTaken,
       tags: tags ?? this.tags,
@@ -70,6 +74,7 @@
       'created_at': createdAt.toUtc().toIso8601String(),
       'occurrence_id': occurrenceId,
       'investigation_id': investigationId,
+      'method_application_id': methodApplicationId,
       'method_used': methodUsed,
       'action_taken': actionTaken,
       'tags': tags,
@@ -91,6 +96,7 @@
       createdAt: DateTime.parse(map['created_at'] as String),
       occurrenceId: map['occurrence_id'] as String?,
       investigationId: map['investigation_id'] as String?,
+      methodApplicationId: map['method_application_id'] as String?,
       methodUsed: map['method_used'] as String?,
       actionTaken: map['action_taken'] as String?,
       tags: parsedTags,
@@ -109,6 +115,7 @@
         createdAt == other.createdAt &&
         occurrenceId == other.occurrenceId &&
         investigationId == other.investigationId &&
+        methodApplicationId == other.methodApplicationId &&
         methodUsed == other.methodUsed &&
         actionTaken == other.actionTaken &&
         _listEquals(tags, other.tags);
@@ -124,6 +131,7 @@
         createdAt,
         occurrenceId,
         investigationId,
+        methodApplicationId,
         methodUsed,
         actionTaken,
         Object.hashAll(tags),

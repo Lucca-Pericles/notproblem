@@ -9,6 +9,7 @@ import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../occurrences/domain/occurrence.dart';
 import '../../../occurrences/domain/occurrence_repository.dart';
+import '../../../actions/presentation/action_route_arguments.dart';
 import '../../domain/five_whys_investigation.dart';
 import '../../domain/five_whys_repository.dart';
 
@@ -306,7 +307,10 @@ class _InvestigationPageState extends State<InvestigationPage> {
                       key: const Key('actionPlanFromFiveWhys'),
                       onPressed: () => Navigator.of(context).pushNamed(
                         AppRoutes.actions,
-                        arguments: _occurrence!.id,
+                        arguments: ActionRouteArguments(
+                          occurrenceId: _occurrence!.id,
+                          investigationId: _investigation!.id,
+                        ),
                       ),
                       icon: const Icon(Icons.task_alt_rounded),
                       label: const Text('Registrar causa e plano de ação'),

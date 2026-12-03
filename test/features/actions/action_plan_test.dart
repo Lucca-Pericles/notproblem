@@ -5,10 +5,13 @@ import 'package:agile_knowledge/app/app_routes.dart';
 import 'package:agile_knowledge/core/time/app_date.dart';
 import 'package:agile_knowledge/features/actions/domain/action_plan.dart';
 import 'package:agile_knowledge/features/actions/domain/action_plan_repository.dart';
+import 'package:agile_knowledge/features/actions/presentation/action_route_arguments.dart';
 import 'package:agile_knowledge/features/auth/domain/app_user.dart';
 import 'package:agile_knowledge/features/auth/domain/auth_repository.dart';
 import 'package:agile_knowledge/features/investigations/domain/five_whys_investigation.dart';
 import 'package:agile_knowledge/features/investigations/domain/five_whys_repository.dart';
+import 'package:agile_knowledge/features/investigations/domain/method_application.dart';
+import 'package:agile_knowledge/features/investigations/domain/method_application_repository.dart';
 import 'package:agile_knowledge/features/occurrences/domain/occurrence.dart';
 import 'package:agile_knowledge/features/occurrences/domain/occurrence_repository.dart';
 import 'package:flutter/material.dart';
@@ -61,7 +64,126 @@ void main() {
     );
 
     expect(find.byKey(const Key('actionPlanSubmit')), findsNothing);
-    expect(find.textContaining('conclua os 5 Porquês'), findsOneWidget);
+    expect(find.textContaining('conclua um método de análise'), findsOneWidget);
+  });
+
+  testWidgets('método novo concluído permite registrar plano de ação',
+      (tester) async {
+    final actions = FakeActionPlanRepository();
+    final applications = FakeMethodApplicationRepository(
+      MethodApplication(
+        id: 'application-1',
+        occurrenceId: occurrence.id,
+        methodCode: 'pdca',
+        status: MethodApplicationStatus.completed,
+        answers: const {
+          'plan': 'Planejar uma revisão obrigatória.',
+          'do': 'Aplicar a revisão antes da entrega.',
+          'check': 'Medir falhas encontradas.',
+          'act': 'Padronizar a revisão no projeto.',
+        },
+        finalSummary: const {
+          'text': 'Plan: Planejar uma revisão obrigatória.',
+        },
+      ),
+    );
+    await _openActionPlan(
+      tester,
+      occurrence,
+      actions,
+      investigation: FiveWhysInvestigation.empty(
+        id: 'investigation-1',
+        occurrenceId: occurrence.id,
+      ),
+      methodApplicationRepository: applications,
+    );
+
+    expect(find.byKey(const Key('probableCause')), findsOneWidget);
+    expect(find.text('Resumo da análise'), findsOneWidget);
+    expect(find.textContaining('Planejar uma revisão obrigatória'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('actionDescription')),
+      'Adicionar a revisão ao checklist da entrega.',
+    );
+    await tester.enterText(
+      find.byKey(const Key('actionResponsible')),
+      'Marina',
+    );
+    await tester.enterText(
+      find.byKey(const Key('actionExpectedResult')),
+      'Reduzir falhas antes da publicação.',
+    );
+    await tester.enterText(
+      find.byKey(const Key('actionIndicator')),
+      'Falhas encontradas por entrega',
+    );
+    await tester.ensureVisible(find.byKey(const Key('actionDueDate')));
+    await tester.tap(find.byKey(const Key('actionDueDate')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('actionPlanSubmit')));
+    await tester.tap(find.byKey(const Key('actionPlanSubmit')));
+    await tester.pumpAndSettle();
+
+    expect(actions.createCalls, 1);
+    expect(actions.lastCreated!.investigationId, isNull);
+    expect(actions.lastCreated!.methodApplicationId, 'application-1');
+    expect(
+      find.byKey(const Key('investigationReviewFromAction')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('investigationReviewFromAction')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Revisar e concluir a investigação'), findsOneWidget);
+    expect(find.text('Resumo da análise'), findsOneWidget);
+    expect(find.byKey(const Key('concludeInvestigation')), findsOneWidget);
+  });
+
+  testWidgets('origem explícita seleciona a aplicação correta entre várias',
+      (tester) async {
+    final actions = FakeActionPlanRepository();
+    final pdca = MethodApplication(
+      id: 'application-pdca',
+      occurrenceId: occurrence.id,
+      methodCode: 'pdca',
+      status: MethodApplicationStatus.completed,
+      answers: const {'plan': 'Plano PDCA'},
+      finalSummary: const {'text': 'Resumo exclusivo do PDCA.'},
+    );
+    final ishikawa = MethodApplication(
+      id: 'application-ishikawa',
+      occurrenceId: occurrence.id,
+      methodCode: 'ishikawa',
+      status: MethodApplicationStatus.completed,
+      answers: const {'prioritizedCause': 'Causa do Ishikawa'},
+      finalSummary: const {'text': 'Resumo exclusivo do Ishikawa.'},
+    );
+    final applications =
+        FakeMethodApplicationRepository.multiple([pdca, ishikawa]);
+
+    await _openActionPlan(
+      tester,
+      occurrence,
+      actions,
+      investigation: FiveWhysInvestigation(
+        id: 'investigation-1',
+        occurrenceId: occurrence.id,
+        answers: const ['A', 'B', 'C', 'D', 'E'],
+        status: FiveWhysStatus.completed,
+      ),
+      methodApplicationRepository: applications,
+      actionArguments: ActionRouteArguments(
+        occurrenceId: occurrence.id,
+        methodApplicationId: ishikawa.id,
+      ),
+    );
+
+    expect(find.text('Resumo exclusivo do Ishikawa.'), findsOneWidget);
+    expect(find.text('Resumo exclusivo do PDCA.'), findsNothing);
+    expect(find.text('Causa do Ishikawa'), findsOneWidget);
   });
 
   testWidgets('valida campos obrigatórios e prazo antes de salvar',
@@ -267,6 +389,8 @@ Future<void> _openActionPlan(
   Occurrence occurrence,
   FakeActionPlanRepository actions, {
   FiveWhysInvestigation? investigation,
+  MethodApplicationRepository? methodApplicationRepository,
+  ActionRouteArguments? actionArguments,
 }) async {
   final completed = FiveWhysInvestigation(
     id: 'investigation-1',
@@ -285,12 +409,64 @@ Future<void> _openActionPlan(
       authRepository: FakeConfirmedAuthRepository(),
       occurrenceRepository: FakeOccurrenceRepository(occurrence),
       fiveWhysRepository: FakeFiveWhysRepository(investigation ?? completed),
+      methodApplicationRepository: methodApplicationRepository,
       actionPlanRepository: actions,
     ),
   );
   final context = tester.element(find.byType(Scaffold).first);
-  Navigator.of(context).pushNamed(AppRoutes.actions, arguments: occurrence.id);
+  Navigator.of(context).pushNamed(
+    AppRoutes.actions,
+    arguments: actionArguments ?? occurrence.id,
+  );
   await tester.pumpAndSettle();
+}
+
+class FakeMethodApplicationRepository implements MethodApplicationRepository {
+  FakeMethodApplicationRepository(MethodApplication application)
+      : applications = [application];
+  FakeMethodApplicationRepository.multiple(this.applications);
+
+  final List<MethodApplication> applications;
+
+  @override
+  Future<List<MethodApplication>> listForOccurrence(String occurrenceId) async =>
+      applications
+          .where((application) => application.occurrenceId == occurrenceId)
+          .toList(growable: false);
+
+  @override
+  Future<MethodApplication?> find({
+    required String occurrenceId,
+    required String methodCode,
+  }) async =>
+      listForOccurrence(occurrenceId).then((items) {
+        for (final application in items) {
+          if (application.methodCode == methodCode) return application;
+        }
+        return null;
+      });
+
+  @override
+  Future<MethodApplication> getOrCreate({
+    required String occurrenceId,
+    required String methodCode,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<MethodApplication> saveDraft({
+    required String applicationId,
+    required Map<String, dynamic> answers,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<MethodApplication> complete({
+    required String applicationId,
+    required Map<String, dynamic> answers,
+    required Map<String, dynamic> finalSummary,
+  }) =>
+      throw UnimplementedError();
 }
 
 class FakeConfirmedAuthRepository implements AuthRepository {
@@ -400,6 +576,7 @@ class FakeActionPlanRepository implements ActionPlanRepository {
       id: 'action-1',
       occurrenceId: plan.occurrenceId,
       investigationId: plan.investigationId,
+      methodApplicationId: plan.methodApplicationId,
       probableCause: plan.probableCause.trim(),
       action: plan.action.trim(),
       responsible: plan.responsible.trim(),
@@ -422,6 +599,7 @@ class FakeActionPlanRepository implements ActionPlanRepository {
       id: planId,
       occurrenceId: plan.occurrenceId,
       investigationId: plan.investigationId,
+      methodApplicationId: plan.methodApplicationId,
       probableCause: plan.probableCause.trim(),
       action: plan.action.trim(),
       responsible: plan.responsible.trim(),
@@ -440,6 +618,7 @@ class FakeActionPlanRepository implements ActionPlanRepository {
       id: value.id,
       occurrenceId: value.occurrenceId,
       investigationId: value.investigationId,
+      methodApplicationId: value.methodApplicationId,
       probableCause: value.probableCause,
       action: value.action,
       responsible: value.responsible,

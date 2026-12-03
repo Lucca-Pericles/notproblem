@@ -94,6 +94,7 @@ class SupabaseLearningRecordRepository implements LearningRecordRepository {
         'created_at': record.createdAt.toUtc().toIso8601String(),
         'occurrence_id': record.occurrenceId,
         'investigation_id': record.investigationId,
+        'method_application_id': record.methodApplicationId,
       });
     }
     if (includeId) {

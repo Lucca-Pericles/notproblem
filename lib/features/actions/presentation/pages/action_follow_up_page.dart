@@ -10,26 +10,36 @@ import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../investigations/domain/five_whys_investigation.dart';
 import '../../../investigations/domain/five_whys_repository.dart';
+import '../../../investigations/domain/method_application.dart';
+import '../../../investigations/domain/method_application_repository.dart';
+import '../../../investigations/presentation/pages/analysis_methods_page.dart';
 import '../../../occurrences/domain/occurrence.dart';
 import '../../../occurrences/domain/occurrence_repository.dart';
 import '../../domain/action_follow_up.dart';
 import '../../domain/action_follow_up_repository.dart';
 import '../../domain/action_plan.dart';
 import '../../domain/action_plan_repository.dart';
+import '../action_route_arguments.dart';
 
 class ActionFollowUpPage extends StatefulWidget {
   const ActionFollowUpPage({
     this.occurrenceId = '',
+    this.investigationId,
+    this.methodApplicationId,
     this.occurrenceRepository,
     this.fiveWhysRepository,
+    this.methodApplicationRepository,
     this.actionPlanRepository,
     this.actionFollowUpRepository,
     super.key,
   });
 
   final String occurrenceId;
+  final String? investigationId;
+  final String? methodApplicationId;
   final OccurrenceRepository? occurrenceRepository;
   final FiveWhysRepository? fiveWhysRepository;
+  final MethodApplicationRepository? methodApplicationRepository;
   final ActionPlanRepository? actionPlanRepository;
   final ActionFollowUpRepository? actionFollowUpRepository;
 
@@ -52,6 +62,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
   final _note = TextEditingController();
   Occurrence? _occurrence;
   FiveWhysInvestigation? _investigation;
+  MethodApplication? _methodApplication;
   ActionPlan? _plan;
   ActionFollowUp? _followUp;
   List<ActionFollowUpNote> _notes = [];
@@ -87,10 +98,11 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
   Future<void> _load() async {
     final occurrenceRepository = widget.occurrenceRepository;
     final fiveWhysRepository = widget.fiveWhysRepository;
+    final methodApplicationRepository = widget.methodApplicationRepository;
     final actionPlanRepository = widget.actionPlanRepository;
     if (widget.occurrenceId.isEmpty ||
         occurrenceRepository == null ||
-        fiveWhysRepository == null ||
+        (fiveWhysRepository == null && methodApplicationRepository == null) ||
         actionPlanRepository == null) {
       if (mounted) setState(() => _loading = false);
       return;
@@ -108,8 +120,19 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
         return;
       }
       final investigation =
-          await fiveWhysRepository.findByOccurrence(occurrence.id);
+          await fiveWhysRepository?.findByOccurrence(occurrence.id);
       final plan = await actionPlanRepository.findByOccurrence(occurrence.id);
+      final applications = await methodApplicationRepository
+              ?.listForOccurrence(occurrence.id) ??
+          const <MethodApplication>[];
+      final selected = _selectAnalysisSource(
+        investigation: investigation,
+        applications: applications,
+        investigationId:
+            plan != null ? plan.investigationId : widget.investigationId,
+        methodApplicationId:
+            plan != null ? plan.methodApplicationId : widget.methodApplicationId,
+      );
       ActionFollowUp? followUp;
       var notes = <ActionFollowUpNote>[];
       if (plan?.isFinalized == true &&
@@ -123,13 +146,16 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
       if (!mounted) return;
       setState(() {
         _occurrence = occurrence;
-        _investigation = investigation;
+        _investigation = selected.investigation;
+        _methodApplication = selected.methodApplication;
         _plan = plan;
         _followUp = followUp;
         _notes = notes;
         _loading = false;
-        if (plan == null && investigation?.isCompleted == true) {
-          _cause.text = investigation!.answers[4] ?? '';
+        if (plan == null && selected.investigation?.isCompleted == true) {
+          _cause.text = selected.investigation!.answers[4] ?? '';
+        } else if (plan == null && selected.methodApplication != null) {
+          _cause.text = _suggestedCause(selected.methodApplication!);
         } else if (plan != null && !plan.isFinalized) {
           _populatePlan(plan);
         }
@@ -188,7 +214,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
       );
     }
     if (_occurrence == null) return _buildMissingOccurrence();
-    if (_investigation?.isCompleted != true) return _buildIncomplete();
+    if (!_hasCompletedAnalysis) return _buildIncomplete();
     if (_plan?.isFinalized == true) return _buildSummary(_plan!);
     return _buildForm();
   }
@@ -218,13 +244,15 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Antes de criar o plano, conclua os 5 Porquês desta ocorrência.',
+            'Antes de criar o plano, conclua um método de análise desta ocorrência.',
           ),
           const SizedBox(height: AppSpacing.md),
           FilledButton(
             onPressed: () => Navigator.of(context).pushReplacementNamed(
-              AppRoutes.investigations,
-              arguments: _occurrence!.id,
+              AppRoutes.analysisMethods,
+              arguments: AnalysisMethodsArguments(
+                occurrenceId: _occurrence!.id,
+              ),
             ),
             child: const Text('Continuar investigação'),
           ),
@@ -246,10 +274,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
         const SizedBox(height: AppSpacing.lg),
         LayoutBuilder(
           builder: (context, constraints) {
-            final answers = _FiveWhysContext(
-              occurrence: _occurrence!,
-              investigation: _investigation!,
-            );
+            final answers = _analysisContext();
             final form = _formCard();
             if (constraints.maxWidth < 900) {
               return Column(
@@ -800,7 +825,12 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
     try {
       final values = NewActionPlan(
         occurrenceId: _occurrence!.id,
-        investigationId: _investigation!.id,
+        investigationId: _investigation?.isCompleted == true
+            ? _investigation!.id
+            : null,
+        methodApplicationId: _investigation?.isCompleted == true
+            ? null
+            : _methodApplication!.id,
         probableCause: _cause.text,
         action: _action.text,
         responsible: _responsible.text,
@@ -841,6 +871,72 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  bool get _hasCompletedAnalysis =>
+      _investigation?.isCompleted == true ||
+      _methodApplication?.isCompleted == true;
+
+  Widget _analysisContext() {
+    final investigation = _investigation;
+    if (investigation?.isCompleted == true) {
+      return _FiveWhysContext(
+        occurrence: _occurrence!,
+        investigation: investigation!,
+      );
+    }
+    return _MethodApplicationContext(
+      occurrence: _occurrence!,
+      application: _methodApplication!,
+    );
+  }
+
+  ({
+    FiveWhysInvestigation? investigation,
+    MethodApplication? methodApplication,
+  }) _selectAnalysisSource({
+    required FiveWhysInvestigation? investigation,
+    required List<MethodApplication> applications,
+    required String? investigationId,
+    required String? methodApplicationId,
+  }) {
+    if (investigationId != null) {
+      return (
+        investigation:
+            investigation?.id == investigationId && investigation!.isCompleted
+                ? investigation
+                : null,
+        methodApplication: null,
+      );
+    }
+    if (methodApplicationId != null) {
+      for (final application in applications) {
+        if (application.id == methodApplicationId && application.isCompleted) {
+          return (investigation: null, methodApplication: application);
+        }
+      }
+      return (investigation: null, methodApplication: null);
+    }
+
+    final completedApplications =
+        applications.where((application) => application.isCompleted).toList();
+    final sourceCount = completedApplications.length +
+        (investigation?.isCompleted == true ? 1 : 0);
+    if (sourceCount != 1) {
+      return (investigation: null, methodApplication: null);
+    }
+    return investigation?.isCompleted == true
+        ? (investigation: investigation, methodApplication: null)
+        : (investigation: null, methodApplication: completedApplications.single);
+  }
+
+  String _suggestedCause(MethodApplication application) {
+    final prioritizedCause = application.answers['prioritizedCause'];
+    if (prioritizedCause is String && prioritizedCause.trim().isNotEmpty) {
+      return prioritizedCause.trim();
+    }
+    final summary = application.finalSummary?['text'];
+    return summary is String ? summary.trim() : '';
   }
 
   String? _validateDueDate(DateTime? _) {
@@ -1090,6 +1186,44 @@ class _FiveWhysContext extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MethodApplicationContext extends StatelessWidget {
+  const _MethodApplicationContext({
+    required this.occurrence,
+    required this.application,
+  });
+
+  final Occurrence occurrence;
+  final MethodApplication application;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = application.finalSummary?['text'];
+    return SectionCard(
+      title: 'Resumo da análise',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            occurrence.title,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(_methodLabel(application.methodCode)),
+          const Divider(height: AppSpacing.xl),
+          Text(summary is String ? summary : 'Resumo indisponível.'),
+        ],
+      ),
+    );
+  }
+
+  String _methodLabel(String code) => switch (code) {
+        'ishikawa' => 'Diagrama de Ishikawa',
+        'pdca' => 'Ciclo PDCA',
+        'prioritization_matrix' => 'Matriz de Priorização',
+        _ => 'Método de análise',
+      };
 }
 
 class _SummaryDetail extends StatelessWidget {

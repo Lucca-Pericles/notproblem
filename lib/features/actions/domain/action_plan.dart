@@ -18,7 +18,8 @@ class ActionPlan {
   const ActionPlan({
     required this.id,
     required this.occurrenceId,
-    required this.investigationId,
+    this.investigationId,
+    this.methodApplicationId,
     required this.probableCause,
     required this.action,
     required this.responsible,
@@ -26,11 +27,15 @@ class ActionPlan {
     required this.expectedResult,
     required this.indicator,
     required this.status,
-  });
+  }) : assert(
+          (investigationId == null) != (methodApplicationId == null),
+          'Informe exatamente uma origem de análise.',
+        );
 
   final String id;
   final String occurrenceId;
-  final String investigationId;
+  final String? investigationId;
+  final String? methodApplicationId;
   final String probableCause;
   final String action;
   final String responsible;
@@ -45,17 +50,22 @@ class ActionPlan {
 class NewActionPlan {
   const NewActionPlan({
     required this.occurrenceId,
-    required this.investigationId,
+    this.investigationId,
+    this.methodApplicationId,
     required this.probableCause,
     required this.action,
     required this.responsible,
     required this.dueDate,
     required this.expectedResult,
     required this.indicator,
-  });
+  }) : assert(
+          (investigationId == null) != (methodApplicationId == null),
+          'Informe exatamente uma origem de análise.',
+        );
 
   final String occurrenceId;
-  final String investigationId;
+  final String? investigationId;
+  final String? methodApplicationId;
   final String probableCause;
   final String action;
   final String responsible;
