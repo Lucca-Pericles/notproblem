@@ -134,7 +134,10 @@ void main() {
       find.byKey(const Key('investigationReviewFromAction')),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const Key('investigationReviewFromAction')));
+        await tester.ensureVisible(
+      find.byKey(const Key('investigationReviewFromAction')),
+    );
+await tester.tap(find.byKey(const Key('investigationReviewFromAction')));
     await tester.pumpAndSettle();
 
     expect(find.text('Revisar e concluir a investigação'), findsOneWidget);
