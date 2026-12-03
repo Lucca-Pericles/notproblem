@@ -100,7 +100,13 @@ void main() {
 
     expect(find.byKey(const Key('probableCause')), findsOneWidget);
     expect(find.text('Resumo da análise'), findsOneWidget);
-    expect(find.textContaining('Planejar uma revisão obrigatória'), findsOneWidget);
+    expect(
+      find.widgetWithText(
+        Text,
+        'Plan: Planejar uma revisão obrigatória.',
+      ),
+      findsOneWidget,
+    );
 
     await tester.enterText(
       find.byKey(const Key('actionDescription')),
