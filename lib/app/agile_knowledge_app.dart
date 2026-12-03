@@ -217,8 +217,9 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
     final actionArguments = settings.arguments is ActionRouteArguments
         ? settings.arguments! as ActionRouteArguments
         : ActionRouteArguments(
-            occurrenceId:
-                settings.arguments is String ? settings.arguments! as String : '',
+            occurrenceId: settings.arguments is String
+                ? settings.arguments! as String
+                : '',
           );
 
     final privatePage = switch (settings.name) {
@@ -401,3 +402,4 @@ class _PrivateRoute extends StatelessWidget {
     );
   }
 }
+
