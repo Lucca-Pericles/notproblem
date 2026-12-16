@@ -304,7 +304,7 @@ await tester.tap(find.byKey(const Key('investigationReviewFromAction')));
         probableCause: 'Não havia uma lista de verificação.',
         action: 'Definir uma lista de verificação antes da Sprint.',
         responsible: 'Marina',
-        dueDate: DateTime(2026, 12, 10),
+        dueDate: saoPauloToday().add(const Duration(days: 1)),
         expectedResult: 'Revisões iniciadas em até um dia.',
         indicator: 'Tempo até a primeira revisão',
         status: ActionPlanStatus.draft,
