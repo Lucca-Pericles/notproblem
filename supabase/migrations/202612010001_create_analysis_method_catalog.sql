@@ -202,7 +202,7 @@ declare
   has_cause boolean := false;
   priority_matches boolean := false;
 begin
-  if jsonb_typeof(application_answers) <> 'object' or
+  if jsonb_typeof(application_answers) is distinct from 'object' or
      octet_length(application_answers::text) > 65536 then
     raise exception 'Respostas inválidas ou acima do limite.'
       using errcode = '22023';
@@ -279,9 +279,12 @@ begin
         using errcode = '22023';
     end if;
   elsif target.method_code = 'prioritization_matrix' then
-    if jsonb_typeof(application_answers -> 'criteria') <> 'array' or
-       jsonb_array_length(application_answers -> 'criteria') < 1 or
-       jsonb_typeof(application_answers -> 'alternatives') <> 'array' or
+    if jsonb_typeof(application_answers -> 'criteria') is distinct from 'array' or
+       jsonb_typeof(application_answers -> 'alternatives') is distinct from 'array' then
+      raise exception 'Critérios e alternativas devem ser listas.'
+        using errcode = '22023';
+    end if;
+    if jsonb_array_length(application_answers -> 'criteria') < 1 or
        jsonb_array_length(application_answers -> 'alternatives') < 2 then
       raise exception 'Matriz exige critérios e ao menos duas alternativas.'
         using errcode = '22023';
@@ -289,9 +292,10 @@ begin
     for criterion in
       select value from jsonb_array_elements(application_answers -> 'criteria')
     loop
-      if jsonb_typeof(criterion) <> 'object' or
-         char_length(trim(coalesce(criterion ->> 'name', ''))) < 1 or
-         jsonb_typeof(criterion -> 'weight') <> 'number' or
+      if jsonb_typeof(criterion) is distinct from 'object' or
+         jsonb_typeof(criterion -> 'name') is distinct from 'string' or
+         trim(criterion ->> 'name') = '' or
+         jsonb_typeof(criterion -> 'weight') is distinct from 'number' or
          (criterion ->> 'weight')::numeric <= 0 then
         raise exception 'Critério ou peso inválido.' using errcode = '22023';
       end if;
@@ -309,9 +313,10 @@ begin
       select value
       from jsonb_array_elements(application_answers -> 'alternatives')
     loop
-      if jsonb_typeof(alternative) <> 'object' or
-         char_length(trim(coalesce(alternative ->> 'name', ''))) < 1 or
-         jsonb_typeof(alternative -> 'scores') <> 'object' then
+      if jsonb_typeof(alternative) is distinct from 'object' or
+         jsonb_typeof(alternative -> 'name') is distinct from 'string' or
+         trim(alternative ->> 'name') = '' or
+         jsonb_typeof(alternative -> 'scores') is distinct from 'object' then
         raise exception 'Alternativa inválida.' using errcode = '22023';
       end if;
       for criterion in
@@ -320,7 +325,7 @@ begin
       loop
         if jsonb_typeof(
              alternative -> 'scores' -> (criterion ->> 'name')
-           ) <> 'number' or
+           ) is distinct from 'number' or
            (alternative -> 'scores' ->> (criterion ->> 'name'))::numeric
              not between 0 and 10 then
           raise exception 'Notas da matriz devem estar entre zero e dez.'
