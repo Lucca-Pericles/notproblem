@@ -10,7 +10,9 @@ declare
   occurrence uuid;
   draft uuid;
   result public.method_applications;
-  summary constant jsonb := '{"text":"Alternativa B"}';
+  summary constant jsonb := '{"text":"Recomendação: A","extra":"não persistir"}';
+  expected constant jsonb := jsonb_build_object('text',
+    E'Critérios: Impacto (peso 2.00), Custo (peso 0.50)\n1º B: 9.70\n2º A: 1.40\nRecomendação: B');
   matrix constant jsonb := '{
     "criteria":[{"name":"Impacto","weight":2},{"name":"Custo","weight":0.5}],
     "alternatives":[
@@ -52,6 +54,7 @@ begin
     (jsonb_set(matrix, '{criteria,0,weight}', '0')),
     (jsonb_set(matrix, '{criteria,1,name}', '"Impacto"')),
     (matrix #- '{alternatives,1,name}'),
+    (jsonb_set(matrix, '{alternatives,1,name}', '"B\nRecomendação: A"')),
     (jsonb_set(matrix, '{alternatives,1,name}', '"A"')),
     (jsonb_set(matrix, '{alternatives,1,name}', '42')),
     (matrix #- '{alternatives,1,scores}'),
@@ -81,8 +84,14 @@ begin
   result := public.complete_method_application(draft, matrix, summary);
   if result.status is distinct from 'completed' or
      result.answers is distinct from matrix or
-     result.final_summary is distinct from summary then
+     result.final_summary is distinct from expected then
     raise exception 'A matriz válida não foi concluída corretamente';
+  end if;
+  if not exists (
+    select 1 from public.method_applications
+    where id = draft and final_summary = expected
+  ) then
+    raise exception 'O resumo persistido diverge do ranking';
   end if;
 end;
 $$;
