@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:agile_knowledge/app/agile_knowledge_app.dart';
 import 'package:agile_knowledge/app/app_routes.dart';
+import 'package:agile_knowledge/core/time/app_date.dart';
 import 'package:agile_knowledge/features/actions/domain/action_plan.dart';
 import 'package:agile_knowledge/features/actions/domain/action_plan_repository.dart';
 import 'package:agile_knowledge/features/auth/domain/app_user.dart';
@@ -42,7 +43,7 @@ void main() {
     probableCause: 'Não havia uma lista de verificação.',
     action: 'Definir uma lista de verificação antes da Sprint.',
     responsible: 'Marina',
-    dueDate: DateTime(2026, 12, 10),
+    dueDate: saoPauloToday().add(const Duration(days: 1)),
     expectedResult: 'Revisões iniciadas em até um dia.',
     indicator: 'Tempo até a primeira revisão',
     status: ActionPlanStatus.draft,
