@@ -1,4 +1,23 @@
 enum AiTask {
+  recommend('Recomendar método', {
+    'methodCode': 'Método sugerido',
+    'reason': 'Por que usar',
+    'firstStep': 'Primeiro passo',
+  }),
+  ishikawa('Sugerir causas', {
+    'people': 'Pessoas',
+    'processes': 'Processos',
+    'machines': 'Máquinas',
+    'materials': 'Materiais',
+    'measurements': 'Medidas',
+    'environment': 'Ambiente',
+  }),
+  pdca('Sugerir etapas', {
+    'plan': 'Plan · Planejar',
+    'do': 'Do · Executar',
+    'check': 'Check · Verificar',
+    'act': 'Act · Agir',
+  }),
   question('Sugerir pergunta', {
     'question': 'Pergunta para aprofundar',
     'evidence': 'Evidência a consultar',
@@ -22,42 +41,58 @@ enum AiTask {
 }
 
 class AiRequest {
-  const AiRequest.question(this.occurrenceId, int step)
-      : task = AiTask.question,
-        _step = step,
-        _analysisId = null,
-        _source = null,
-        _planId = null;
+  const AiRequest._(
+    this.task,
+    this.occurrenceId, {
+    this.step,
+    this.analysisId,
+    this.source,
+    this.planId,
+    this.situation,
+  });
 
-  AiRequest.plan(this.occurrenceId, {String? investigationId, String? methodId})
-      : assert((investigationId == null) != (methodId == null)),
-        task = AiTask.plan,
-        _analysisId = investigationId ?? methodId,
-        _source = methodId == null ? 'five_whys' : 'method',
-        _step = null,
-        _planId = null;
+  const AiRequest.recommend(String occurrenceId, String situation)
+      : this._(AiTask.recommend, occurrenceId, situation: situation);
 
-  const AiRequest.review(this.occurrenceId, String planId)
-      : task = AiTask.review,
-        _planId = planId,
-        _analysisId = null,
-        _source = null,
-        _step = null;
+  const AiRequest.ishikawa(String occurrenceId, String applicationId)
+      : this._(AiTask.ishikawa, occurrenceId, analysisId: applicationId);
+
+  const AiRequest.pdca(String occurrenceId, String applicationId)
+      : this._(AiTask.pdca, occurrenceId, analysisId: applicationId);
+
+  const AiRequest.question(String occurrenceId, int step)
+      : this._(AiTask.question, occurrenceId, step: step);
+
+  factory AiRequest.plan(String occurrenceId,
+      {String? investigationId, String? methodId}) {
+    assert((investigationId == null) != (methodId == null));
+    return AiRequest._(
+      AiTask.plan,
+      occurrenceId,
+      analysisId: investigationId ?? methodId,
+      source: methodId == null ? 'five_whys' : 'method',
+    );
+  }
+
+  const AiRequest.review(String occurrenceId, String planId)
+      : this._(AiTask.review, occurrenceId, planId: planId);
 
   final AiTask task;
   final String occurrenceId;
-  final int? _step;
-  final String? _analysisId;
-  final String? _source;
-  final String? _planId;
+  final int? step;
+  final String? analysisId;
+  final String? source;
+  final String? planId;
+  final String? situation;
 
   Map<String, Object> toJson() => {
         'task': task.name,
         'occurrenceId': occurrenceId,
-        if (_step != null) 'step': _step,
-        if (_analysisId != null) 'analysisId': _analysisId,
-        if (_source != null) 'source': _source,
-        if (_planId != null) 'planId': _planId,
+        if (step case final value?) 'step': value,
+        if (analysisId case final value?) 'analysisId': value,
+        if (source case final value?) 'source': value,
+        if (planId case final value?) 'planId': value,
+        if (situation case final value?) 'situation': value,
       };
 }
 

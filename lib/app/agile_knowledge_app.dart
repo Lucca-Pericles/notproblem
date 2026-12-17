@@ -257,12 +257,14 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
               fiveWhysRepository: _fiveWhysRepository,
             ),
       AppRoutes.analysisMethods => AnalysisMethodsPage(
+          aiRepository: _aiRepository,
           occurrenceId: methodsArguments.occurrenceId,
           readOnly: methodsArguments.readOnly,
           catalogRepository: _methodCatalogRepository,
           applicationRepository: _methodApplicationRepository,
         ),
       AppRoutes.guidedAnalysis => GuidedAnalysisPage(
+          aiRepository: _aiRepository,
           arguments: guidedArguments,
           repository: _methodApplicationRepository,
         ),

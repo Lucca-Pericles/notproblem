@@ -299,7 +299,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
                   methodId: _methodApplication?.id,
                 ),
                 enabled: !_saving,
-                planFields: {
+                fields: {
                   'probableCause': _cause,
                   'action': _action,
                   'expectedResult': _expectedResult,

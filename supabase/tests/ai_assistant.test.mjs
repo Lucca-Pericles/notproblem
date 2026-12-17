@@ -50,6 +50,84 @@ async function run(input, overrides = {}) {
     context: payload && JSON.parse(payload.contents[0].parts[0].text) };
 }
 
+const recommend = { task: "recommend", occurrenceId, situation: "manyCauses" };
+const recommendation = {
+  methodCode: "ishikawa", reason: "Várias hipóteses", firstStep: "Listar causas por categoria",
+};
+const ishikawa = { task: "ishikawa", occurrenceId, analysisId };
+const pdca = { task: "pdca", occurrenceId, analysisId };
+const cycle = { plan: "Definir meta", do: "Testar", check: "Comparar tempos", act: "Ajustar" };
+const causes = { people: "", processes: "Espera, sem revisão", machines: "",
+  materials: "", measurements: "", environment: "" };
+
+test("recomenda um método ativo para uma ocorrência ainda sem investigação", async () => {
+  const tables = { analysis_methods: [{ code: "ishikawa" }, { code: "future_method" }] };
+  const result = await run(recommend, { tables, result: recommendation });
+  assert.equal(result.status, 200);
+  assert.ok(result.calls[0].includes("status=in.(registered,investigating)"));
+  assert.ok(result.calls[1].includes("archived_at=is.null"));
+  assert.equal(result.context.situation, "Muitas causas possíveis");
+  assert.deepEqual(result.context.methods, [{ code: "ishikawa" }]);
+  assert.deepEqual(result.data, recommendation);
+  for (const methodCode of ["future_method", "pdca"]) {
+    const invalid = await run(recommend, { tables, result: { ...recommendation, methodCode } });
+    assert.equal(invalid.status, 502);
+  }
+});
+
+test("situação livre, IDs inválidos e catálogo sem métodos executáveis não chamam o Gemini", async () => {
+  for (const input of [{ ...recommend, situation: "constructor" }, { ...recommend, situation: "livre" },
+    { ...pdca, analysisId: "x&or=" }, { ...ishikawa, analysisId: null }]) {
+    const result = await run(input);
+    assert.equal(result.status, 400);
+    assert.equal(result.calls.length, 0);
+  }
+  const empty = await run(recommend, { tables: { analysis_methods: [{ code: "other" }] } });
+  assert.equal(empty.status, 404);
+  assert.equal(empty.calls.length, 2);
+});
+
+test("Ishikawa acrescenta uma hipótese por categoria pertinente e não escolhe a prioridade", async () => {
+  const answers = { problem: "Revisão lenta", causes: { people: ["Escala incompleta"], extra: ["privado"] },
+    prioritizedCause: "Escala incompleta", extra: "privado" };
+  const tables = { analysis_methods: [{ code: "ishikawa" }], method_applications: [{ answers }] };
+  const result = await run(ishikawa, { tables, result: { ...causes, prioritizedCause: "Ignorar" } });
+  assert.equal(result.status, 200);
+  assert.equal(result.context.draft.problem, answers.problem);
+  assert.equal(result.context.draft.causes.people, "Escala incompleta");
+  assert.equal(JSON.stringify(result.context).includes("privado"), false);
+  assert.deepEqual(result.data, { processes: "Espera sem revisão" });
+  assert.equal((await run(ishikawa, { tables, result: { ...causes, processes: "" } })).status, 502);
+});
+
+test("PDCA usa somente as quatro etapas salvas e rejeita ciclos incompletos", async () => {
+  const tables = { analysis_methods: [{ code: "pdca" }],
+    method_applications: [{ answers: { plan: "Meu plano", extra: "privado" } }] };
+  const result = await run({ ...pdca, answers: { plan: "injeção" } }, { tables, result: cycle });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.context.draft, { plan: "Meu plano", do: "", check: "", act: "" });
+  assert.deepEqual(result.data, cycle);
+  assert.equal((await run(pdca, { tables, result: { ...cycle, check: "" } })).status, 502);
+});
+
+test("exige método ativo e rascunho do mesmo método e ocorrência antes de reservar a cota", async () => {
+  for (const input of [pdca, ishikawa]) {
+    const archived = await run(input, { tables: { analysis_methods: [] } });
+    assert.equal(archived.status, 404);
+    assert.equal(archived.calls.length, 2);
+    const missing = await run(input, {
+      tables: { analysis_methods: [{ code: input.task }], method_applications: [] },
+    });
+    assert.equal(missing.status, 404);
+    assert.equal(missing.calls.length, 3);
+    const query = new URL(missing.calls[2]).searchParams;
+    assert.equal(query.get("occurrence_id"), "eq." + occurrenceId);
+    assert.equal(query.get("method_code"), "eq." + input.task);
+    assert.equal(query.get("id"), "eq." + analysisId);
+    assert.equal(query.get("status"), "eq.draft");
+  }
+});
+
 test("rejeita sessão ausente, operação, etapa e identificadores inválidos", async () => {
   assert.equal((await run(question, { anonymous: true })).status, 401);
   for (const input of [{ ...question, step: 6 }, { ...question, step: 1.5 },
