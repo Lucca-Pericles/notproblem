@@ -31,8 +31,11 @@ class _Ai implements AiRepository {
 
 Future<void> _tap(WidgetTester tester, String key) async {
   final button = find.byKey(Key(key));
-  await tester.ensureVisible(button);
+  FocusManager.instance.primaryFocus?.unfocus();
   await tester.pumpAndSettle();
+  await Scrollable.ensureVisible(tester.element(button), alignment: 0.5);
+  await tester.pumpAndSettle();
+  expect(button.hitTestable(), findsOneWidget);
   await tester.tap(button);
   await tester.pumpAndSettle();
 }
