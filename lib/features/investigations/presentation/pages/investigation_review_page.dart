@@ -5,6 +5,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/time/app_date.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
@@ -170,16 +171,17 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
       return const SectionCard(child: Text('Ocorrência não encontrada.'));
     }
 
-    return Column(
-      children: [
-        _occurrenceCard(),
-        const SizedBox(height: AppSpacing.lg),
-        _analysisCard(),
-        const SizedBox(height: AppSpacing.lg),
-        _actionPlanCard(),
-        const SizedBox(height: AppSpacing.lg),
-        _conclusionCard(),
-      ],
+    return PageColumns(
+      main: Column(
+        children: [
+          _occurrenceCard(),
+          const SizedBox(height: AppSpacing.lg),
+          _analysisCard(),
+          const SizedBox(height: AppSpacing.lg),
+          _actionPlanCard(),
+        ],
+      ),
+      aside: _conclusionCard(),
     );
   }
 
@@ -190,14 +192,12 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.sm,
             children: [
-              Expanded(
-                child: Text(
-                  occurrence.title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
+              Text(occurrence.title, style: Theme.of(context).textTheme.titleLarge),
               StatusBadge(label: occurrence.status.label),
             ],
           ),
@@ -345,22 +345,21 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
 
   Widget _conclusionCard() {
     return SectionCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      color: AppColors.infoSoft,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Icon(
             _isReady ? Icons.fact_check_outlined : Icons.info_outline,
             color: _isReady ? AppColors.success : AppColors.primary,
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
-              _isReady
-                  ? 'Tudo pronto. Ao concluir, a ocorrência passará para “Ação planejada”.'
-                  : 'Para concluir, complete todas as etapas obrigatórias da investigação.',
-            ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            _isReady
+                ? 'Tudo pronto. Ao concluir, a ocorrência passará para “Ação planejada”.'
+                : 'Para concluir, complete todas as etapas obrigatórias da investigação.',
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(height: AppSpacing.md),
           FilledButton.icon(
             key: const Key('concludeInvestigation'),
             onPressed: _isReady && !_concluding ? _conclude : null,

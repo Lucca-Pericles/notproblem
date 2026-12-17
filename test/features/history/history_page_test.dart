@@ -261,9 +261,12 @@ Future<void> _pump(
         }
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => HistoryDetailPage(
-            followUpId: settings.arguments as String? ?? '',
-            repository: historyRepository,
+          builder: (_) => AuthScope(
+            controller: controller,
+            child: HistoryDetailPage(
+              followUpId: settings.arguments as String? ?? '',
+              repository: historyRepository,
+            ),
           ),
         );
       },

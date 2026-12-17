@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
@@ -74,18 +75,29 @@ class _OccurrenceDetailPageState extends State<OccurrenceDetailPage> {
                   PageHeader(
                       title: item.title,
                       subtitle: '${item.project} · ${_date(item.occurredOn)}',
-                      trailing: StatusBadge(label: item.status.label)),
+                      trailing: Align(
+                        alignment: MediaQuery.sizeOf(context).width < 600
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight,
+                        child: StatusBadge(label: item.status.label),
+                      )),
                   const SizedBox(height: AppSpacing.xl),
-                  SectionCard(
+                  PageColumns(
+                    main: SectionCard(
                       child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        _field('Contexto', item.context),
-                        const SizedBox(height: AppSpacing.lg),
-                        _field('Impacto', item.impact),
-                        const SizedBox(height: AppSpacing.lg),
-                        _buildActions(item),
-                      ]))
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _field('Contexto', item.context),
+                          const SizedBox(height: AppSpacing.lg),
+                          _field('Impacto', item.impact),
+                        ],
+                      ),
+                    ),
+                    aside: SectionCard(
+                      title: 'Próximo passo',
+                      child: _buildActions(item),
+                    ),
+                  ),
                 ]);
           }));
   Widget _buildActions(Occurrence item) =>

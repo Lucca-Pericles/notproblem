@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../domain/occurrence.dart';
@@ -43,7 +44,9 @@ class _NewOccurrencePageState extends State<NewOccurrencePage> {
               title: 'Registrar novo atraso',
               subtitle: 'Registre o contexto para iniciar uma investigação.'),
           const SizedBox(height: AppSpacing.xl),
-          SectionCard(
+          PageColumns(
+            main: SectionCard(
+              title: 'Dados da ocorrência',
               child: Form(
                   key: _formKey,
                   child: Column(
@@ -123,18 +126,34 @@ class _NewOccurrencePageState extends State<NewOccurrencePage> {
                                 hintText: 'Descreva o impacto do atraso.'),
                             validator: _required('Informe o impacto.')),
                         const SizedBox(height: AppSpacing.lg),
-                        Align(
-                            alignment: Alignment.centerRight,
-                            child: FilledButton(
-                                key: const Key('occurrenceSubmit'),
-                                onPressed: _saving ? null : _save,
-                                child: _saving
-                                    ? const SizedBox.square(
-                                        dimension: 20,
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2))
-                                    : const Text('Salvar ocorrência'))),
+                        FilledButton.icon(
+                          key: const Key('occurrenceSubmit'),
+                          onPressed: _saving ? null : _save,
+                          icon: _saving
+                              ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.check_rounded),
+                          label: const Text('Salvar ocorrência'),
+                        ),
                       ]))),
+            aside: const SectionCard(
+              title: 'Como descrever o atraso',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Contexto', style: TextStyle(fontWeight: FontWeight.bold)),
+                  SizedBox(height: AppSpacing.sm),
+                  Text('O que estava previsto? Em que momento o trabalho saiu do plano?'),
+                  SizedBox(height: AppSpacing.lg),
+                  Text('Impacto', style: TextStyle(fontWeight: FontWeight.bold)),
+                  SizedBox(height: AppSpacing.sm),
+                  Text('Explique como o atraso afetou a entrega, a equipe ou o cliente.'),
+                ],
+              ),
+            ),
+          ),
         ]),
       );
 

@@ -5,6 +5,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../../shared/widgets/status_badge.dart';
 import '../../../auth/presentation/widgets/auth_scope.dart';
 import '../../domain/analysis_method_catalog.dart';
 import '../../domain/method_catalog_repository.dart';
@@ -64,28 +65,28 @@ class _MethodCatalogAdminPageState extends State<MethodCatalogAdminPage> {
                   children: [
                     for (final method in methods) ...[
                       SectionCard(
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    method.title,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
-                                  ),
-                                  Text(method.purpose),
-                                  Text(method.isActive ? 'Ativo' : 'Arquivado'),
-                                ],
-                              ),
-                            ),
-                            FilledButton.tonal(
-                              onPressed: () => _toggle(method),
-                              child: Text(
-                                method.isActive ? 'Arquivar' : 'Reativar',
-                              ),
+                            Text(method.title, style: Theme.of(context).textTheme.titleLarge),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(method.purpose),
+                            const SizedBox(height: AppSpacing.md),
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: AppSpacing.sm,
+                              runSpacing: AppSpacing.sm,
+                              children: [
+                                StatusBadge(
+                                  label: method.isActive ? 'Ativo' : 'Arquivado',
+                                  tone: method.isActive ? BadgeTone.success : BadgeTone.warning,
+                                ),
+                                OutlinedButton(
+                                  onPressed: () => _toggle(method),
+                                  child: Text(method.isActive ? 'Arquivar' : 'Reativar'),
+                                ),
+                              ],
                             ),
                           ],
                         ),

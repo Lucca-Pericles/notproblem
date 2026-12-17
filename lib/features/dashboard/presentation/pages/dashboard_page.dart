@@ -4,7 +4,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_shell.dart';
-import '../../../../shared/widgets/page_header.dart';
+import '../../../../shared/widgets/brand.dart';
 import '../../../../shared/widgets/stat_card.dart';
 import '../../../auth/presentation/widgets/auth_scope.dart';
 import '../../domain/dashboard_repository.dart';
@@ -69,25 +69,168 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageHeader(
-            title: 'Olá, ${user.name}',
-            subtitle: 'Acompanhe a evolução das suas melhorias.',
-            trailing: FilledButton.icon(
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.newOccurrence),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Registrar atraso'),
-            ),
-          ),
+          _Welcome(name: user.name),
           const SizedBox(height: AppSpacing.xl),
+          Text(
+            'Seu ciclo de melhoria',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
           if (_loading)
             const Center(child: CircularProgressIndicator())
           else if (_hasError)
             _DashboardError(onRetry: _loadSummary)
           else
             _MetricsGrid(summary: _summary ?? DashboardSummary.zero),
+          const SizedBox(height: AppSpacing.xl),
+          Text(
+            'Acesso rápido',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          const _Shortcuts(),
         ],
       ),
+    );
+  }
+}
+
+class _Welcome extends StatelessWidget {
+  const _Welcome({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 740;
+        final content = Padding(
+          padding: EdgeInsets.all(narrow ? 24 : 40),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'VISÃO GERAL',
+                style: theme.labelMedium?.copyWith(
+                  color: AppColors.lime,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Olá, $name',
+                style: theme.headlineLarge?.copyWith(
+                  color: Colors.white,
+                  fontSize: narrow ? 38 : 58,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Acompanhe a evolução das suas melhorias.',
+                style: theme.bodyLarge?.copyWith(color: AppColors.infoSoft),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.lime,
+                  foregroundColor: AppColors.textPrimary,
+                ),
+                onPressed: () {
+                  Navigator.pushNamed(context, AppRoutes.newOccurrence);
+                },
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Registrar atraso'),
+              ),
+            ],
+          ),
+        );
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.primaryDark,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(right: 14, bottom: 14),
+            child: narrow
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      content,
+                      const SizedBox(height: 118, child: Landscape()),
+                    ],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(child: content),
+                      const Expanded(
+                        child: AspectRatio(
+                          aspectRatio: 2.5,
+                          child: Landscape(),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts();
+
+  @override
+  Widget build(BuildContext context) {
+    const links = [
+      (
+        'Ocorrências',
+        'Consulte os atrasos registrados.',
+        Icons.file_copy_outlined,
+        AppRoutes.occurrences,
+      ),
+      (
+        'Investigações',
+        'Conheça os métodos de análise.',
+        Icons.search_rounded,
+        AppRoutes.investigations,
+      ),
+      (
+        'Aprendizados',
+        'Relembre o que funcionou.',
+        Icons.menu_book_rounded,
+        AppRoutes.learningRecords,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.md,
+          children: [
+            for (final (label, hint, icon, route) in links)
+              SizedBox(
+                width: width < 940 ? width : (width - 2 * AppSpacing.md) / 3,
+                child: Material(
+                  color: AppColors.infoSoft,
+                  borderRadius: BorderRadius.circular(16),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.all(AppSpacing.md),
+                    leading: Icon(icon, color: AppColors.primary),
+                    title: Text(label),
+                    subtitle: Text(hint),
+                    trailing: const Icon(Icons.north_east_rounded),
+                    onTap: () => Navigator.pushNamed(context, route),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -135,9 +278,11 @@ class _MetricsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 1100
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final available = constraints.maxWidth / scale;
+        final columns = available >= 1000
             ? 4
-            : constraints.maxWidth >= 600
+            : available >= 330
                 ? 2
                 : 1;
         final width =
@@ -146,25 +291,25 @@ class _MetricsGrid extends StatelessWidget {
           StatCard(
             label: 'Ocorrências',
             value: '${summary.totalOccurrences}',
-            icon: Icons.error_outline_rounded,
+            icon: Icons.file_copy_outlined,
           ),
           StatCard(
             label: 'Ações pendentes',
             value: '${summary.pendingActions}',
             icon: Icons.pending_actions_rounded,
-            color: AppColors.warning,
+            color: AppColors.peach,
           ),
           StatCard(
             label: 'Ações concluídas',
             value: '${summary.completedActions}',
             icon: Icons.task_alt_rounded,
-            color: AppColors.success,
+            color: AppColors.lime,
           ),
           StatCard(
             label: 'Resultados registrados',
             value: '${summary.registeredResults}',
             icon: Icons.insights_rounded,
-            color: AppColors.primary,
+            color: AppColors.sky,
           ),
         ];
 

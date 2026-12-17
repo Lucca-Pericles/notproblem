@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/time/app_date.dart';
+import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
+import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../actions/domain/action_follow_up.dart';
@@ -61,14 +65,18 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ciclo completo da investigação')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: _body(),
-        ),
+    return AppShell(
+      currentRoute: AppRoutes.history,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageHeader(
+            title: 'Ciclo completo da investigação',
+            subtitle: _entry?.occurrenceTitle ?? '',
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          _body(),
+        ],
       ),
     );
   }
@@ -90,24 +98,23 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
     if (entry == null) {
       return const Center(child: Text('Investigação não encontrada.'));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          entry.occurrenceTitle,
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        _occurrence(entry),
-        const SizedBox(height: AppSpacing.lg),
-        _investigation(entry),
-        const SizedBox(height: AppSpacing.lg),
-        _plan(entry),
-        const SizedBox(height: AppSpacing.lg),
-        _evaluation(entry),
-        const SizedBox(height: AppSpacing.lg),
-        _learning(entry),
-      ],
+    return PageColumns(
+      main: Column(
+        children: [
+          _occurrence(entry),
+          const SizedBox(height: AppSpacing.lg),
+          _investigation(entry),
+          const SizedBox(height: AppSpacing.lg),
+          _plan(entry),
+        ],
+      ),
+      aside: Column(
+        children: [
+          _evaluation(entry),
+          const SizedBox(height: AppSpacing.lg),
+          _learning(entry),
+        ],
+      ),
     );
   }
 

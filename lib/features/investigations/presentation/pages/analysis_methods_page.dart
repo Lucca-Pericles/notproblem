@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
@@ -87,6 +88,15 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                   : widget.readOnly
                       ? 'Consulte os métodos já aplicados sem iniciar uma nova análise.'
                       : 'Use a recomendação como apoio e confirme a abordagem mais adequada.',
+              trailing: _isCatalogOverview
+                  ? FilledButton.icon(
+                      key: const Key('chooseOccurrenceToAnalyze'),
+                      onPressed: () => Navigator.of(context)
+                          .pushReplacementNamed(AppRoutes.occurrences),
+                      icon: const Icon(Icons.list_alt_outlined),
+                      label: const Text('Escolher ocorrência'),
+                    )
+                  : null,
             ),
             const SizedBox(height: AppSpacing.xl),
             FutureBuilder<_AnalysisMethodsData>(
@@ -162,31 +172,12 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                         const SizedBox(height: AppSpacing.md),
                       ],
                     ] else ...[
-                      if (_isCatalogOverview)
-                        SectionCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Para aplicar um método, escolha primeiro a ocorrência que deseja investigar.',
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              FilledButton.icon(
-                                key: const Key('chooseOccurrenceToAnalyze'),
-                                onPressed: () =>
-                                    Navigator.of(context).pushReplacementNamed(
-                                  AppRoutes.occurrences,
-                                ),
-                                icon: const Icon(Icons.list_alt_outlined),
-                                label: const Text('Escolher ocorrência'),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        SectionCard(
+                      if (!_isCatalogOverview)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 490),
                           child: DropdownButtonFormField<ProblemSituationType>(
                             key: const Key('problemSituation'),
+                            isExpanded: true,
                             initialValue: _situation,
                             decoration: const InputDecoration(
                               labelText: 'Qual situação você quer analisar?',
@@ -206,7 +197,8 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                             },
                           ),
                         ),
-                      const SizedBox(height: AppSpacing.lg),
+                      if (!_isCatalogOverview)
+                        const SizedBox(height: AppSpacing.lg),
                       if (!_isCatalogOverview && recommendations.isEmpty)
                         const Padding(
                           padding: EdgeInsets.only(bottom: AppSpacing.md),
@@ -214,15 +206,26 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                             'Não há método ativo cadastrado para esta situação. Escolha manualmente abaixo.',
                           ),
                         ),
-                      for (final method in activeMethods) ...[
-                        _MethodCard(
-                          method: method,
-                          recommended: recommendedCodes.contains(method.code),
-                          onOpen:
-                              _isCatalogOverview ? null : () => _open(method),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.maxWidth;
+                          return Wrap(
+                            spacing: 20,
+                            runSpacing: 20,
+                            children: [
+                              for (final method in activeMethods)
+                                SizedBox(
+                                  width: width >= 900 ? (width - 20) / 2 : width,
+                                  child: _MethodCard(
+                                    method: method,
+                                    recommended: recommendedCodes.contains(method.code),
+                                    onOpen: _isCatalogOverview ? null : () => _open(method),
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                       if (archivedMethods.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.lg),
                         Text(
@@ -289,44 +292,73 @@ class _MethodCard extends StatelessWidget {
   final bool historicalOnly;
 
   @override
-  Widget build(BuildContext context) => SectionCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    method.title,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                if (recommended)
-                  const Chip(
-                    avatar: Icon(Icons.auto_awesome, size: 18),
-                    label: Text('Recomendado'),
-                  ),
-                if (archived) const Chip(label: Text('Arquivado')),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(method.purpose),
-            const SizedBox(height: AppSpacing.sm),
-            Text('Limitações: ${method.limitations}'),
-            const SizedBox(height: AppSpacing.sm),
-            Text('Etapas: ${method.steps.join(' • ')}'),
-            const SizedBox(height: AppSpacing.md),
-            if (onOpen != null)
-              FilledButton(
-                key: Key('open-${method.code}'),
-                onPressed: onOpen,
-                child: Text(
-                  historicalOnly ? 'Abrir análise anterior' : 'Aplicar método',
-                ),
+  Widget build(BuildContext context) {
+    final (icon, tint) = switch (method.code) {
+      'five_whys' => (Icons.forum_outlined, AppColors.lime),
+      'ishikawa' => (Icons.account_tree_outlined, AppColors.peach),
+      'pdca' => (Icons.sync_rounded, AppColors.sky),
+      _ => (Icons.format_list_numbered_rounded, AppColors.successSoft),
+    };
+    final text = Theme.of(context).textTheme;
+    final body = text.bodyLarge?.copyWith(
+      color: recommended ? AppColors.infoSoft : AppColors.textSecondary,
+    );
+    return SectionCard(
+      color: recommended ? AppColors.primaryDark : AppColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.sm,
+            children: [
+              CircleAvatar(
+                backgroundColor: tint,
+                foregroundColor: AppColors.textPrimary,
+                child: Icon(icon),
               ),
+              if (recommended)
+                const Chip(
+                  backgroundColor: AppColors.lime,
+                  label: Text('Recomendado'),
+                ),
+              if (archived) const Chip(label: Text('Arquivado')),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            method.title,
+            style: text.headlineLarge?.copyWith(
+              fontSize: 28,
+              color: recommended ? Colors.white : AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(method.purpose, style: body),
+          const SizedBox(height: AppSpacing.md),
+          Text('Etapas: ${method.steps.join(' • ')}', style: body),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Limitações: ${method.limitations}', style: body),
+          if (onOpen != null) ...[
+            const SizedBox(height: AppSpacing.lg),
+            FilledButton.icon(
+              key: Key('open-${method.code}'),
+              onPressed: onOpen,
+              style: FilledButton.styleFrom(
+                backgroundColor: recommended ? AppColors.lime : AppColors.infoSoft,
+                foregroundColor: AppColors.textPrimary,
+              ),
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: Text(
+                historicalOnly ? 'Abrir análise anterior' : 'Aplicar método',
+              ),
+            ),
           ],
-        ),
-      );
+        ],
+      ),
+    );
+  }
 }
 
 class _AnalysisMethodsData {

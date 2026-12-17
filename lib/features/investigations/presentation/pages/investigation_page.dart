@@ -4,6 +4,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
@@ -113,8 +114,6 @@ class _InvestigationPageState extends State<InvestigationPage> {
                 'Investigue uma possível causa, uma pergunta de cada vez.',
           ),
           const SizedBox(height: AppSpacing.lg),
-          const _MethodExplanation(),
-          const SizedBox(height: AppSpacing.lg),
           _buildContent(),
         ],
       ),
@@ -163,194 +162,168 @@ class _InvestigationPageState extends State<InvestigationPage> {
   Widget _buildQuestion() {
     final investigation = _investigation!;
     final step = _stepIndex + 1;
-    return Column(
-      children: [
-        _ProgressCard(step: step),
-        const SizedBox(height: AppSpacing.lg),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final contextCard = _OccurrenceContext(occurrence: _occurrence!);
-            final questionCard = _QuestionCard(
-              step: step,
-              question: investigation.questionFor(step, _occurrence!.title),
-              previousAnswers: investigation.answers.take(_stepIndex).toList(),
-              controller: _answerController,
-              formKey: _answerFormKey,
-              saving: _saving,
-              onBack: _stepIndex == 0 ? null : _goBack,
-              onSave: _saveAndContinue,
-            );
-            if (constraints.maxWidth < 850) {
-              return Column(
-                children: [
-                  contextCard,
-                  const SizedBox(height: AppSpacing.lg),
-                  questionCard,
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(width: 280, child: contextCard),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(child: questionCard),
-              ],
-            );
-          },
-        ),
-      ],
+    return PageColumns(
+      main: _QuestionCard(
+        step: step,
+        question: investigation.questionFor(step, _occurrence!.title),
+        controller: _answerController,
+        formKey: _answerFormKey,
+        saving: _saving,
+        onBack: _stepIndex == 0 ? null : _goBack,
+        onSave: _saveAndContinue,
+      ),
+      aside: Column(
+        children: [
+          _OccurrenceContext(occurrence: _occurrence!),
+          const SizedBox(height: AppSpacing.md),
+          if (_stepIndex > 0) ...[
+            _PreviousAnswers(answers: investigation.answers.take(_stepIndex).toList()),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          const _MethodExplanation(),
+        ],
+      ),
     );
   }
 
   Widget _buildReview() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const PageHeader(
-          title: 'Revise as respostas',
-          subtitle: 'Confira e edite o raciocínio completo antes de finalizar.',
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        SectionCard(
-          child: Form(
-            key: _reviewFormKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var index = 0; index < 5; index++) ...[
-                  Text(
-                    '${index + 1}º porquê',
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    _reviewQuestion(index),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextFormField(
-                    key: Key('fiveWhysReviewAnswer${index + 1}'),
-                    controller: _reviewControllers[index],
-                    enabled: !_saving,
-                    maxLines: 3,
-                    maxLength: 4000,
-                    validator: _validateAnswer,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  if (index < 4) const Divider(height: AppSpacing.xl),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: AppSpacing.md,
-                  runSpacing: AppSpacing.sm,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _saving ? null : _returnToLastQuestion,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      label: const Text('Voltar'),
-                    ),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      children: [
-                        OutlinedButton(
-                          key: const Key('fiveWhysSaveReview'),
-                          onPressed: _saving ? null : _saveReview,
-                          child: const Text('Salvar alterações'),
-                        ),
-                        FilledButton.icon(
-                          key: const Key('fiveWhysComplete'),
-                          onPressed: _saving ? null : _complete,
-                          icon: const Icon(Icons.check_rounded),
-                          label: const Text('Finalizar análise'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCompleted() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionCard(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return PageColumns(
+      main: SectionCard(
+        title: 'Revise as respostas',
+        child: Form(
+          key: _reviewFormKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.check_circle, color: AppColors.success),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '5 Porquês concluídos',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    const Text(
-                      'As cinco respostas foram registradas. A causa encontrada é uma hipótese e ainda deve ser validada com evidências.',
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    FilledButton.icon(
-                      key: const Key('actionPlanFromFiveWhys'),
-                      onPressed: () => Navigator.of(context).pushNamed(
-                        AppRoutes.actions,
-                        arguments: ActionRouteArguments(
-                          occurrenceId: _occurrence!.id,
-                          investigationId: _investigation!.id,
-                        ),
+              for (var index = 0; index < 5; index++) ...[
+                Text(
+                  '${index + 1}º porquê',
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _reviewQuestion(index),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextFormField(
+                  key: Key('fiveWhysReviewAnswer${index + 1}'),
+                  controller: _reviewControllers[index],
+                  enabled: !_saving,
+                  maxLines: 3,
+                  maxLength: 4000,
+                  validator: _validateAnswer,
+                  onChanged: (_) => setState(() {}),
+                ),
+                if (index < 4) const Divider(height: AppSpacing.xl),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : _returnToLastQuestion,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: const Text('Voltar'),
+                  ),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      OutlinedButton(
+                        key: const Key('fiveWhysSaveReview'),
+                        onPressed: _saving ? null : _saveReview,
+                        child: const Text('Salvar alterações'),
                       ),
-                      icon: const Icon(Icons.task_alt_rounded),
-                      label: const Text('Registrar causa e plano de ação'),
-                    ),
-                    if (_occurrence!.status != OccurrenceStatus.actionPlanned &&
-                        _occurrence!.status != OccurrenceStatus.completed) ...[
-                      const SizedBox(height: AppSpacing.sm),
-                      OutlinedButton.icon(
-                        key: const Key('editFiveWhysAnswers'),
-                        onPressed: _editCompletedAnswers,
-                        icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Editar respostas'),
+                      FilledButton.icon(
+                        key: const Key('fiveWhysComplete'),
+                        onPressed: _saving ? null : _complete,
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('Finalizar análise'),
                       ),
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        SectionCard(
-          title: _occurrence!.title,
-          child: Column(
-            children: [
-              for (var index = 0; index < 5; index++) ...[
-                _CompletedAnswer(
-                  number: index + 1,
-                  question: _investigation!.questionFor(
-                    index + 1,
-                    _occurrence!.title,
-                  ),
-                  answer: _investigation!.answers[index]!,
+      ),
+      aside: _OccurrenceContext(occurrence: _occurrence!),
+    );
+  }
+
+  Widget _buildCompleted() {
+    return PageColumns(
+      main: SectionCard(
+        title: _occurrence!.title,
+        child: Column(
+          children: [
+            for (var index = 0; index < 5; index++) ...[
+              _CompletedAnswer(
+                number: index + 1,
+                question: _investigation!.questionFor(
+                  index + 1,
+                  _occurrence!.title,
                 ),
-                if (index < 4) const Divider(height: AppSpacing.xl),
-              ],
+                answer: _investigation!.answers[index]!,
+              ),
+              if (index < 4) const Divider(height: AppSpacing.xl),
             ],
-          ),
+          ],
         ),
-      ],
+      ),
+      aside: SectionCard(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.check_circle, color: AppColors.success),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '5 Porquês concluídos',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  const Text(
+                    'As cinco respostas foram registradas. A causa encontrada é uma hipótese e ainda deve ser validada com evidências.',
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  FilledButton.icon(
+                    key: const Key('actionPlanFromFiveWhys'),
+                    onPressed: () => Navigator.of(context).pushNamed(
+                      AppRoutes.actions,
+                      arguments: ActionRouteArguments(
+                        occurrenceId: _occurrence!.id,
+                        investigationId: _investigation!.id,
+                      ),
+                    ),
+                    icon: const Icon(Icons.task_alt_rounded),
+                    label: const Text('Registrar causa e plano de ação'),
+                  ),
+                  if (_occurrence!.status != OccurrenceStatus.actionPlanned &&
+                      _occurrence!.status != OccurrenceStatus.completed) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    OutlinedButton.icon(
+                      key: const Key('editFiveWhysAnswers'),
+                      onPressed: _editCompletedAnswers,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Editar respostas'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -530,33 +503,37 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
+    return Column(
+      children: [
+        Row(
           children: [
-            Text(
-              'Pergunta $step de 5',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(width: AppSpacing.lg),
             Expanded(
-              child: LinearProgressIndicator(
-                value: step / 5,
-                minHeight: 10,
-                borderRadius: BorderRadius.circular(8),
+              child: Text(
+                'Pergunta $step de 5',
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
-            Text(
-              '${step * 20}%',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.primary,
-                  ),
-            ),
+            Text('${step * 20}%'),
           ],
         ),
-      ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            for (var i = 0; i < 5; i++) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Container(
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i < step ? AppColors.primary : AppColors.infoSoft,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
 }
@@ -569,6 +546,7 @@ class _OccurrenceContext extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
+      color: AppColors.infoSoft,
       title: 'Contexto',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -593,7 +571,6 @@ class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
     required this.step,
     required this.question,
-    required this.previousAnswers,
     required this.controller,
     required this.formKey,
     required this.saving,
@@ -603,7 +580,6 @@ class _QuestionCard extends StatelessWidget {
 
   final int step;
   final String question;
-  final List<String?> previousAnswers;
   final TextEditingController controller;
   final GlobalKey<FormState> formKey;
   final bool saving;
@@ -618,9 +594,12 @@ class _QuestionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StatusBadge(label: '$stepº PORQUÊ'),
+            _ProgressCard(step: step),
             const SizedBox(height: AppSpacing.md),
-            Text(question, style: Theme.of(context).textTheme.headlineSmall),
+            Text(
+              question,
+              style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 30),
+            ),
             const SizedBox(height: AppSpacing.lg),
             TextFormField(
               key: const Key('fiveWhysAnswer'),
@@ -640,15 +619,13 @@ class _QuestionCard extends StatelessWidget {
                 return null;
               },
             ),
-            if (previousAnswers.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
-              _PreviousAnswers(answers: previousAnswers),
-            ],
             const SizedBox(height: AppSpacing.lg),
             const _NoBlameTip(),
             const SizedBox(height: AppSpacing.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 OutlinedButton.icon(
                   onPressed: saving ? null : onBack,

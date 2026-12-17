@@ -17,29 +17,47 @@ class PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.lg,
-      runSpacing: AppSpacing.md,
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    final theme = Theme.of(context).textTheme;
+    final small = MediaQuery.sizeOf(context).width < 600;
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.headlineLarge),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                subtitle,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-              ),
-            ],
+        if (ModalRoute.of(context)?.canPop ?? false)
+          TextButton.icon(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_rounded, size: 18),
+            label: const Text('Voltar'),
+          ),
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: theme.headlineLarge?.copyWith(fontSize: small ? 34 : 48),
           ),
         ),
-        if (trailing != null) trailing!,
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          subtitle,
+          style: theme.bodyLarge?.copyWith(color: AppColors.textSecondary),
+        ),
+      ],
+    );
+    if (trailing == null) return heading;
+    if (small || MediaQuery.textScalerOf(context).scale(16) > 20) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [heading, const SizedBox(height: 20), trailing!],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: heading),
+        const SizedBox(width: AppSpacing.lg),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 280),
+          child: trailing!,
+        ),
       ],
     );
   }

@@ -53,7 +53,7 @@ class _SignInPageState extends State<SignInPage> {
                   decoration: const InputDecoration(
                     labelText: 'E-mail',
                     hintText: 'voce@exemplo.com',
-                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                    suffixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                   validator: _validateEmail,
                 ),
@@ -66,7 +66,6 @@ class _SignInPageState extends State<SignInPage> {
                   autofillHints: const [AutofillHints.password],
                   decoration: InputDecoration(
                     labelText: 'Senha',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
                     suffixIcon: IconButton(
                       tooltip: _obscurePassword ? 'Mostrar senha' : 'Ocultar senha',
                       onPressed: () => setState(

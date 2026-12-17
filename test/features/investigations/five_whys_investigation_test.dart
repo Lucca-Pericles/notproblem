@@ -137,11 +137,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final openFiveWhys = find.byKey(const Key('openFiveWhys'));
     expect(find.byKey(const Key('editContext')), findsOneWidget);
-    expect(find.byKey(const Key('openFiveWhys')), findsOneWidget);
+    expect(openFiveWhys, findsOneWidget);
     expect(find.text('Ver análise dos 5 Porquês'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('openFiveWhys')));
+    await tester.ensureVisible(openFiveWhys);
+    await tester.pumpAndSettle();
+    expect(openFiveWhys.hitTestable(), findsOneWidget);
+    await tester.tap(openFiveWhys);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('editFiveWhysAnswers')), findsOneWidget);
   });
