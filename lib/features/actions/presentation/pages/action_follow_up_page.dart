@@ -9,6 +9,8 @@ import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../../ai_assistant/domain/ai_repository.dart';
+import '../../../ai_assistant/presentation/ai_suggestions.dart';
 import '../../../investigations/domain/five_whys_investigation.dart';
 import '../../../investigations/domain/five_whys_repository.dart';
 import '../../../investigations/domain/method_application.dart';
@@ -26,6 +28,7 @@ class ActionFollowUpPage extends StatefulWidget {
     this.occurrenceId = '',
     this.investigationId,
     this.methodApplicationId,
+    this.aiRepository,
     this.occurrenceRepository,
     this.fiveWhysRepository,
     this.methodApplicationRepository,
@@ -37,6 +40,7 @@ class ActionFollowUpPage extends StatefulWidget {
   final String occurrenceId;
   final String? investigationId;
   final String? methodApplicationId;
+  final AiRepository? aiRepository;
   final OccurrenceRepository? occurrenceRepository;
   final FiveWhysRepository? fiveWhysRepository;
   final MethodApplicationRepository? methodApplicationRepository;
@@ -286,6 +290,24 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.aiRepository != null) ...[
+              AiSuggestions(
+                repository: widget.aiRepository!,
+                request: AiRequest.plan(
+                  widget.occurrenceId,
+                  investigationId: _investigation?.id,
+                  methodId: _methodApplication?.id,
+                ),
+                enabled: !_saving,
+                planFields: {
+                  'probableCause': _cause,
+                  'action': _action,
+                  'expectedResult': _expectedResult,
+                  'indicator': _indicator,
+                },
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
             _label('Causa provável'),
             TextFormField(
               key: const Key('probableCause'),
