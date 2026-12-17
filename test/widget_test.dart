@@ -253,6 +253,82 @@ void main() {
     expect(applications.requestedOccurrenceIds, isEmpty);
   });
 
+  for (final width in [390.0, 1440.0]) {
+    testWidgets('abre uma ocorrência pela navegação em ${width.toInt()}px',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 920);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repository = FakeOccurrenceRepository();
+      await repository.create(
+        NewOccurrence(
+          title: 'Revisar o cadastro de fornecedores',
+          project: 'Sprint 12',
+          occurredOn: DateTime(2026, 10, 1),
+          context: 'A integração exigiu outra revisão.',
+          impact: 'Entrega adiada.',
+        ),
+      );
+
+      await tester.pumpWidget(
+        AgileKnowledgeApp(
+          authRepository: FakeAuthRepository(
+            initialUser: const AppUser(
+              id: 'user-1',
+              name: 'Marina',
+              email: 'marina@example.com',
+              isEmailConfirmed: true,
+            ),
+          ),
+          occurrenceRepository: repository,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Acesso rápido'), findsOneWidget);
+      final mobile = width < 600;
+      final pending = tester.getTopLeft(find.text('Ações pendentes'));
+      final completed = tester.getTopLeft(find.text('Ações concluídas'));
+      if (mobile) {
+        expect(completed.dy, greaterThan(pending.dy));
+      } else {
+        expect(completed.dy, pending.dy);
+        expect(completed.dx, greaterThan(pending.dx));
+      }
+      if (mobile) {
+        await tester.tap(find.byTooltip('Menu'));
+        await tester.pumpAndSettle();
+      }
+      final navigation = mobile ? find.byType(Drawer) : find.byType(AppBar);
+      expect(
+        find.descendant(of: navigation, matching: find.text('Métodos de análise')),
+        findsNothing,
+      );
+      final link = find.descendant(
+        of: navigation,
+        matching: find.text('Ocorrências'),
+      );
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(find.text('TAREFA'), mobile ? findsNothing : findsOneWidget);
+      final row = find.byKey(const Key('occurrence-occurrence-1'));
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.text('Entrega adiada.'), findsOneWidget);
+      final contextTitle = tester.getTopLeft(find.text('Contexto'));
+      final nextStep = tester.getTopLeft(find.text('Próximo passo'));
+      if (mobile) {
+        expect(nextStep.dy, greaterThan(contextTitle.dy));
+      } else {
+        expect(nextStep.dx, greaterThan(contextTitle.dx));
+      }
+      expect(find.byKey(const Key('openAnalysisMethods')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('ocorrência nova começa como Registrada', () async {
     final occurrences = FakeOccurrenceRepository();
     final occurrence = await occurrences.create(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_form_shell.dart';
 
@@ -21,7 +22,7 @@ class EmailConfirmedPage extends StatelessWidget {
           const Icon(
             Icons.mark_email_read_outlined,
             size: 56,
-            color: Colors.green,
+            color: AppColors.primary,
           ),
           const SizedBox(height: AppSpacing.lg),
           const Text(

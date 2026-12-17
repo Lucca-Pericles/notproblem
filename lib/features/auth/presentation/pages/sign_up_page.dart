@@ -56,7 +56,6 @@ class _SignUpPageState extends State<SignUpPage> {
                   autofillHints: const [AutofillHints.name],
                   decoration: const InputDecoration(
                     labelText: 'Nome',
-                    prefixIcon: Icon(Icons.person_outline_rounded),
                   ),
                   validator: (value) => (value?.trim().length ?? 0) < 2
                       ? 'Informe seu nome.'
@@ -71,7 +70,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   autofillHints: const [AutofillHints.email],
                   decoration: const InputDecoration(
                     labelText: 'E-mail',
-                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                    suffixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                   validator: _validateEmail,
                 ),
@@ -85,8 +84,9 @@ class _SignUpPageState extends State<SignUpPage> {
                   decoration: InputDecoration(
                     labelText: 'Senha',
                     helperText: 'Mínimo de 8 caracteres, com letra e número.',
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    helperMaxLines: 2,
                     suffixIcon: IconButton(
+                      tooltip: _obscurePassword ? 'Mostrar senha' : 'Ocultar senha',
                       onPressed: () => setState(
                         () => _obscurePassword = !_obscurePassword,
                       ),
@@ -108,7 +108,6 @@ class _SignUpPageState extends State<SignUpPage> {
                   autofillHints: const [AutofillHints.newPassword],
                   decoration: const InputDecoration(
                     labelText: 'Confirmar senha',
-                    prefixIcon: Icon(Icons.lock_outline_rounded),
                   ),
                   validator: (value) => value != _passwordController.text
                       ? 'As senhas não coincidem.'
@@ -179,6 +178,7 @@ class _SignUpPageState extends State<SignUpPage> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
+          icon: const Icon(Icons.mark_email_unread_outlined, size: 42),
           title: const Text('Confirme seu e-mail'),
           content: const Text(
             'Enviamos um link de confirmação. Depois de confirmar, volte para entrar.',

@@ -8,7 +8,7 @@ class StatCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
-    this.color = AppColors.primary,
+    this.color = AppColors.infoSoft,
     super.key,
   });
 
@@ -19,32 +19,30 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final theme = Theme.of(context).textTheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Row(
+        padding: EdgeInsets.all(narrow ? AppSpacing.md : AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: color.withOpacity(.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color),
+            CircleAvatar(
+              radius: 17,
+              backgroundColor: color,
+              child: Icon(icon, color: AppColors.textPrimary, size: 18),
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: Theme.of(context).textTheme.bodyMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    value,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ],
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              value,
+              style: theme.headlineLarge?.copyWith(fontSize: narrow ? 34 : 44),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              label,
+              style: theme.bodyMedium?.copyWith(
+                fontSize: narrow ? 13 : 15,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],

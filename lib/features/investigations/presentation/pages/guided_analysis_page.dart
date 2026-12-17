@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../actions/presentation/action_route_arguments.dart';
@@ -89,66 +90,79 @@ class _GuidedAnalysisPageState extends State<GuidedAnalysisPage> {
               subtitle: widget.arguments.method.purpose,
             ),
             const SizedBox(height: AppSpacing.lg),
-            SectionCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Limitações',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(widget.arguments.method.limitations),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    'Etapas: ${widget.arguments.method.steps.join(' • ')}',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            if (_error != null)
-              Text(_error!, style: const TextStyle(color: Colors.red))
-            else if (_application == null)
-              const Center(child: CircularProgressIndicator())
-            else if (_application!.isCompleted)
-              _CompletedSummary(
-                summary: _application!.finalSummary!,
-                occurrenceId: widget.arguments.occurrenceId,
-                applicationId: _application!.id,
-              )
-            else
-              Form(
-                key: _formKey,
+            PageColumns(
+              main: _analysisBody(),
+              aside: SectionCard(
+                title: 'Sobre o método',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SectionCard(child: _buildFields()),
-                    const SizedBox(height: AppSpacing.lg),
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: AppSpacing.sm,
-                      children: [
-                        OutlinedButton.icon(
-                          key: const Key('saveDraft'),
-                          onPressed: _saving ? null : _saveDraft,
-                          icon: const Icon(Icons.save_outlined),
-                          label: const Text('Salvar rascunho'),
-                        ),
-                        FilledButton.icon(
-                          key: const Key('completeAnalysis'),
-                          onPressed: _saving ? null : _complete,
-                          icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Validar e concluir'),
-                        ),
-                      ],
-                    ),
+                    Text('Limitações', style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(widget.arguments.method.limitations),
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Etapas: ${widget.arguments.method.steps.join(' • ')}'),
                   ],
                 ),
               ),
+            ),
           ],
         ),
       );
+
+  Widget _analysisBody() {
+    if (_error != null) {
+      return Text(
+        _error!,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      );
+    }
+    final application = _application;
+    if (application == null) return const Center(child: CircularProgressIndicator());
+    if (application.isCompleted) {
+      return _CompletedSummary(
+        summary: application.finalSummary!,
+        occurrenceId: widget.arguments.occurrenceId,
+        applicationId: application.id,
+      );
+    }
+    return SectionCard(
+      title: switch (widget.arguments.method.code) {
+        'ishikawa' => 'Causas por categoria',
+        'pdca' => 'Etapas do ciclo',
+        _ => 'Critérios e alternativas',
+      },
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildFields(),
+            const SizedBox(height: AppSpacing.lg),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('saveDraft'),
+                  onPressed: _saving ? null : _saveDraft,
+                  icon: const Icon(Icons.save_outlined),
+                  label: const Text('Salvar rascunho'),
+                ),
+                FilledButton.icon(
+                  key: const Key('completeAnalysis'),
+                  onPressed: _saving ? null : _complete,
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('Validar e concluir'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildFields() => switch (widget.arguments.method.code) {
         'ishikawa' => _IshikawaFields(controller: _controller),

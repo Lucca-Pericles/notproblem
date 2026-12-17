@@ -4,6 +4,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/page_header.dart';
+import '../../../../shared/widgets/record_row.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../actions/domain/action_follow_up.dart';
@@ -78,7 +79,7 @@ class _HistoryPageState extends State<HistoryPage> {
           ),
           const SizedBox(height: AppSpacing.xl),
           SectionCard(
-            title: 'Filtros',
+            padding: const EdgeInsets.all(AppSpacing.md),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 if (constraints.maxWidth < 700) {
@@ -101,13 +102,22 @@ class _HistoryPageState extends State<HistoryPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
-          SectionCard(child: _body()),
+          SectionCard(
+            child: Column(
+              children: [
+                if (!_loading && !_failed && _items.isNotEmpty)
+                  const RecordHeader(history: true),
+                _body(),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _statusFilter() => DropdownButtonFormField<OccurrenceStatus?>(
+        isExpanded: true,
         key: const Key('historyStatusFilter'),
         initialValue: _stage,
         decoration: const InputDecoration(labelText: 'Status'),
@@ -123,6 +133,7 @@ class _HistoryPageState extends State<HistoryPage> {
       );
 
   Widget _outcomeFilter() => DropdownButtonFormField<ActionOutcome?>(
+        isExpanded: true,
         key: const Key('historyOutcomeFilter'),
         initialValue: _outcome,
         decoration: const InputDecoration(labelText: 'Resultado'),
@@ -169,7 +180,7 @@ class _HistoryPageState extends State<HistoryPage> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: _items.length,
-      separatorBuilder: (_, __) => const Divider(height: 32),
+      separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) => _HistoryTile(
         entry: _items[index],
         onTap: widget.repository == null
@@ -227,53 +238,20 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return RecordRow(
       key: Key('history-entry-${entry.id}'),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const CircleAvatar(child: Icon(Icons.history_rounded)),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.occurrenceTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(entry.isPartial ? entry.methodUsed : entry.probableCause),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      StatusBadge(
-                        label: entry.stage.label,
-                        tone: _stageTone(entry.stage),
-                      ),
-                      StatusBadge(
-                        label: entry.outcome?.label ?? 'Sem classificação',
-                        tone: _outcomeTone(entry.outcome),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Text(_formatDate(entry.occurredOn)),
-            if (onTap != null) ...[
-              const SizedBox(width: AppSpacing.sm),
-              const Icon(Icons.chevron_right_rounded),
-            ],
-          ],
-        ),
+      title: entry.occurrenceTitle,
+      description: entry.isPartial ? null : entry.probableCause,
+      contextLabel: entry.methodUsed,
+      date: _formatDate(entry.occurredOn),
+      status: StatusBadge(
+        label: entry.stage.label,
+        tone: _stageTone(entry.stage),
+      ),
+      result: StatusBadge(
+        label: entry.outcome?.label ?? 'Sem classificação',
+        tone: _outcomeTone(entry.outcome),
       ),
     );
   }

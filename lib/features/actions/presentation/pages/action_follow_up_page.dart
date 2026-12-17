@@ -5,6 +5,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/time/app_date.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
@@ -261,40 +262,19 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
   }
 
   Widget _buildForm() {
-    return Column(
-      children: [
-        if (_plan != null) ...[
-          _DraftNotice(
-            onReview: _saving ? null : _saveAndReview,
-          ),
-          const SizedBox(height: AppSpacing.lg),
+    return PageColumns(
+      main: _formCard(),
+      aside: Column(
+        children: [
+          if (_plan != null) ...[
+            _DraftNotice(onReview: _saving ? null : _saveAndReview),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          const _HypothesisNotice(),
+          const SizedBox(height: AppSpacing.md),
+          _analysisContext(),
         ],
-        const _HypothesisNotice(),
-        const SizedBox(height: AppSpacing.lg),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final answers = _analysisContext();
-            final form = _formCard();
-            if (constraints.maxWidth < 900) {
-              return Column(
-                children: [
-                  answers,
-                  const SizedBox(height: AppSpacing.lg),
-                  form,
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(width: 340, child: answers),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(child: form),
-              ],
-            );
-          },
-        ),
-      ],
+      ),
     );
   }
 
@@ -420,35 +400,22 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
   }
 
   Widget _buildSummary(ActionPlan plan) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final summary = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionCard(
-          child: Row(
+          title: 'Plano de ação registrado',
+          color: AppColors.infoSoft,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.check_circle, color: AppColors.success),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Plano de ação registrado',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    const Text(
-                      'A hipótese será avaliada ao testar esta ação na prática.',
-                    ),
-                  ],
-                ),
-              ),
               StatusBadge(label: plan.status.label, tone: BadgeTone.warning),
+              const SizedBox(height: AppSpacing.md),
+              const Text('A hipótese será avaliada ao testar esta ação na prática.'),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.md),
         SectionCard(
           title: _occurrence!.title,
           child: Column(
@@ -484,12 +451,10 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
             ],
           ),
         ),
-        if (_followUp != null) ...[
-          const SizedBox(height: AppSpacing.lg),
-          _buildFollowUp(plan),
-        ],
       ],
     );
+    if (_followUp == null) return summary;
+    return PageColumns(main: _buildFollowUp(plan), aside: summary);
   }
 
   Widget _buildFollowUp(ActionPlan plan) {
@@ -508,6 +473,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DropdownButtonFormField<ActionFollowUpStatus>(
+                  isExpanded: true,
                   key: const Key('actionFollowUpStatus'),
                   initialValue: _selectedFollowUpStatus,
                   decoration: const InputDecoration(labelText: 'Status'),
@@ -574,6 +540,7 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
                     ActionFollowUpStatus.completed) ...[
                   const SizedBox(height: AppSpacing.md),
                   DropdownButtonFormField<ActionOutcome>(
+                    isExpanded: true,
                     key: const Key('actionOutcome'),
                     initialValue: _selectedOutcome,
                     decoration: const InputDecoration(
@@ -608,8 +575,11 @@ class _ActionFollowUpPageState extends State<ActionFollowUpPage> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.lg),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.sm,
                   children: [
                     StatusBadge(
                       label: _followUp!.status.label,
@@ -993,6 +963,7 @@ class _CausalityNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
+      color: AppColors.infoSoft,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1084,6 +1055,7 @@ class _HypothesisNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
+      color: AppColors.infoSoft,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1118,27 +1090,14 @@ class _DraftNotice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      title: 'Plano em revisão',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.rate_review_outlined, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Plano em revisão',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                const Text(
-                  'Você ainda pode corrigir o contexto, as respostas e o plano antes de concluir.',
-                ),
-              ],
-            ),
+          const Text(
+            'Você ainda pode corrigir o contexto, as respostas e o plano antes de concluir.',
           ),
-          const SizedBox(width: AppSpacing.md),
+          const SizedBox(height: AppSpacing.md),
           FilledButton.icon(
             key: const Key('investigationReviewFromAction'),
             onPressed: onReview,

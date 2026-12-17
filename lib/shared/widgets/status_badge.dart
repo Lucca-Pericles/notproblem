@@ -19,7 +19,7 @@ class StatusBadge extends StatelessWidget {
     final colors = switch (tone) {
       BadgeTone.info => (AppColors.infoSoft, AppColors.primary),
       BadgeTone.success => (AppColors.successSoft, AppColors.success),
-      BadgeTone.warning => (AppColors.warningSoft, const Color(0xFF9A6A00)),
+      BadgeTone.warning => (AppColors.warningSoft, AppColors.warning),
       BadgeTone.danger => (AppColors.dangerSoft, AppColors.danger),
     };
 
@@ -29,13 +29,22 @@ class StatusBadge extends StatelessWidget {
         color: colors.$1,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: colors.$2,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.circle, size: 6, color: colors.$2),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: colors.$2,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -3,6 +3,7 @@
 import '../../../../app/app_routes.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../shared/widgets/app_shell.dart';
+import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
@@ -181,134 +182,139 @@ class _LearningRecordsPageState extends State<LearningRecordsPage> {
                 'Documente lições práticas, métodos aplicados e ações para evitar recorrências.',
           ),
           const SizedBox(height: AppSpacing.xl),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Novo registro de aprendizado',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _titleController,
-                  decoration: const InputDecoration(
-                    labelText: 'Título',
-                    hintText: 'Ex.: Falha no deploy por variável ausente',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _contextController,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Contexto',
-                    hintText: 'O que estava acontecendo quando o problema surgiu?',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _lessonController,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Lição aprendida',
-                    hintText: 'Qual regra ou entendimento ficou claro para o time?',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _actionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Ação tomada (opcional)',
-                    hintText: 'Ex.: Adicionada validação automática no pipeline',
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _tagsController,
-                  decoration: const InputDecoration(
-                    labelText: 'Tags separadas por vírgula (opcional)',
-                    hintText: 'Ex.: ci-cd, deploy, qualidade',
-                  ),
-                ),
-                if (_formError != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
+          PageColumns(
+            main: SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Text(
-                    _formError!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    'Novo registro de aprendizado',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                FilledButton.icon(
-                  onPressed: (_saving || _service == null) ? null : _submitForm,
-                  icon: const Icon(Icons.add_task_rounded),
-                  label: Text(_saving ? 'Salvando...' : 'Salvar aprendizado'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Buscar e filtrar aprendizados',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    labelText: 'Buscar por palavra-chave',
-                    prefixIcon: Icon(Icons.search_rounded),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: _methods.map((method) {
-                    final selected = _selectedMethod == method;
-                    return ChoiceChip(
-                      label: Text(method),
-                      selected: selected,
-                      onSelected: (_) {
-                        setState(() => _selectedMethod = method);
-                      },
-                    );
-                  }).toList(),
-                ),
-                if (availableTags.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.md),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: availableTags.map((tag) {
-                      final selected = _selectedTag == tag;
-                      return FilterChip(
-                        label: Text('#$tag'),
-                        selected: selected,
-                        onSelected: (isSelected) {
-                          setState(() {
-                            _selectedTag = isSelected ? tag : null;
-                          });
-                        },
-                      );
-                    }).toList(),
+                  TextField(
+                    controller: _titleController,
+                    decoration: const InputDecoration(
+                      labelText: 'Título',
+                      hintText: 'Ex.: Falha no deploy por variável ausente',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _contextController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Contexto',
+                      hintText: 'O que estava acontecendo quando o problema surgiu?',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _lessonController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Lição aprendida',
+                      hintText: 'Qual regra ou entendimento ficou claro para o time?',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _actionController,
+                    decoration: const InputDecoration(
+                      labelText: 'Ação tomada (opcional)',
+                      hintText: 'Ex.: Adicionada validação automática no pipeline',
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  TextField(
+                    controller: _tagsController,
+                    decoration: const InputDecoration(
+                      labelText: 'Tags separadas por vírgula (opcional)',
+                      hintText: 'Ex.: ci-cd, deploy, qualidade',
+                    ),
+                  ),
+                  if (_formError != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      _formError!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  FilledButton.icon(
+                    onPressed: (_saving || _service == null) ? null : _submitForm,
+                    icon: const Icon(Icons.add_task_rounded),
+                    label: Text(_saving ? 'Salvando...' : 'Salvar aprendizado'),
                   ),
                 ],
+              ),
+            ),
+            aside: Column(
+              children: [
+                SectionCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Buscar e filtrar aprendizados',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          labelText: 'Buscar por palavra-chave',
+                          prefixIcon: Icon(Icons.search_rounded),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        children: _methods.map((method) {
+                          final selected = _selectedMethod == method;
+                          return ChoiceChip(
+                            label: Text(method),
+                            selected: selected,
+                            onSelected: (_) {
+                              setState(() => _selectedMethod = method);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                      if (availableTags.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: availableTags.map((tag) {
+                            final selected = _selectedTag == tag;
+                            return FilterChip(
+                              label: Text('#$tag'),
+                              selected: selected,
+                              onSelected: (isSelected) {
+                                setState(() {
+                                  _selectedTag = isSelected ? tag : null;
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                SectionCard(
+                  child: _buildListBody(context, filtered),
+                ),
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          SectionCard(
-            child: _buildListBody(context, filtered),
           ),
         ],
       ),
@@ -345,22 +351,13 @@ class _LearningRecordsPageState extends State<LearningRecordsPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.sm,
               children: [
-                Expanded(
-                  child: Text(
-                    item.title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
+                Text(item.title, style: Theme.of(context).textTheme.titleLarge),
                 if (item.methodUsed != null)
-                  StatusBadge(
-                    label: item.methodUsed!,
-                    tone: BadgeTone.info,
-                  ),
+                  StatusBadge(label: item.methodUsed!),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
