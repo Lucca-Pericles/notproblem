@@ -58,6 +58,14 @@ Cada solicitação parte de um botão e usa a sessão do usuário. A função
 `ai-assistant` lê os dados salvos pelas políticas RLS e envia ao Gemini
 3.1 Flash-Lite o título, o contexto, o impacto e os seguintes dados da etapa.
 
+- Na escolha do método, envia a situação selecionada e o catálogo ativo de
+  métodos executáveis. O Gemini indica uma opção, o motivo e o primeiro passo.
+  O usuário decide se quer abrir o método ou seguir a recomendação manual.
+- No Ishikawa e no PDCA, usa o último rascunho salvo. Salve antes de solicitar
+  sugestões para incluir edições recentes. Cada hipótese do Ishikawa pode ser
+  adicionada à categoria sem substituir causas existentes. A prioridade
+  continua com a equipe. No PDCA, revise cada proposta e informe a execução e
+  os resultados reais antes de concluir.
 - Nos 5 Porquês, envia apenas as respostas anteriores. A pergunta original
   continua visível e a resposta fica a cargo da equipe.
 - No plano, envia as cinco respostas ou o resumo da análise escolhida.
@@ -68,6 +76,10 @@ Cada solicitação parte de um botão e usa a sessão do usuário. A função
 Os campos livres podem conter informações sensíveis. Revise a política de
 dados da equipe antes de habilitar o envio. A função não registra os textos
 nem envia os IDs, o campo de responsável ou o prazo ao modelo.
+
+Para atualizar uma instalação da fase 1, publique a nova versão de
+`ai-assistant` com `index.ts` e `handler.mjs` antes de atualizar o app.
+A fase 2 usa a mesma chave, a mesma cota e as mesmas tabelas.
 
 ### Ativação em ambiente de teste
 

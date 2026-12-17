@@ -9,14 +9,18 @@ class AiSuggestions extends StatefulWidget {
     required this.repository,
     required this.request,
     required this.enabled,
-    this.planFields = const {},
+    this.fields = const {},
+    this.methodTitles = const {},
+    this.onOpenMethod,
     super.key,
   });
 
   final AiRepository repository;
   final AiRequest request;
   final bool enabled;
-  final Map<String, TextEditingController> planFields;
+  final Map<String, TextEditingController> fields;
+  final Map<String, String> methodTitles;
+  final ValueChanged<String>? onOpenMethod;
 
   @override
   State<AiSuggestions> createState() => _AiSuggestionsState();
@@ -34,7 +38,13 @@ class _AiSuggestionsState extends State<AiSuggestions> {
     });
     try {
       final result = await widget.repository.suggest(widget.request);
-      if (mounted) setState(() => _suggestion = result);
+      if (!mounted) return;
+      if (widget.request.task == AiTask.recommend &&
+          !widget.methodTitles.containsKey(result['methodCode'])) {
+        setState(() => _error = 'Método indisponível. Atualize o catálogo.');
+        return;
+      }
+      setState(() => _suggestion = result);
     } on AiLimitReached {
       if (mounted) {
         setState(() => _error = 'Limite diário de IA atingido. Tente amanhã.');
@@ -49,8 +59,20 @@ class _AiSuggestionsState extends State<AiSuggestions> {
   }
 
   Future<void> _apply(String field, String value) async {
-    final controller = widget.planFields[field]!;
-    if (controller.text.trim().isNotEmpty) {
+    final controller = widget.fields[field]!;
+    final existing = controller.text.trim();
+    if (widget.request.task == AiTask.ishikawa) {
+      final causes = existing.split(',').map((item) => item.trim().toLowerCase());
+      if (causes.contains(value.toLowerCase())) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Essa causa já está na categoria.')),
+        );
+        return;
+      }
+      if (existing.isNotEmpty) {
+        value = existing.endsWith(',') ? '$existing $value' : '$existing, $value';
+      }
+    } else if (existing.isNotEmpty) {
       final replace = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -85,6 +107,8 @@ class _AiSuggestionsState extends State<AiSuggestions> {
     final task = widget.request.task;
     final suggestion = _suggestion;
     final description = switch (task) {
+      AiTask.recommend => 'a ocorrência e a situação selecionada',
+      AiTask.ishikawa || AiTask.pdca => 'a ocorrência e o último rascunho salvo',
       AiTask.question => 'a ocorrência e as respostas anteriores',
       AiTask.plan => 'a ocorrência e a análise concluída',
       AiTask.review => 'a ocorrência, a análise e o plano salvo',
@@ -112,6 +136,10 @@ class _AiSuggestionsState extends State<AiSuggestions> {
           const SizedBox(height: AppSpacing.sm),
           if (suggestion == null) ...[
             Text('Ao solicitar, você envia $description ao Gemini. Evite dados sensíveis.'),
+            if (task == AiTask.ishikawa || task == AiTask.pdca) ...[
+              const SizedBox(height: AppSpacing.xs),
+              const Text('Salve o rascunho para incluir as últimas edições.'),
+            ],
             const SizedBox(height: AppSpacing.sm),
             if (_loading) ...[
               const LinearProgressIndicator(),
@@ -129,21 +157,38 @@ class _AiSuggestionsState extends State<AiSuggestions> {
               ),
             ],
           ] else ...[
-            Text(task == AiTask.plan
-                ? 'Escolha o que aplicar ao rascunho. Confira antes de salvar.'
-                : 'Sugestão da IA. Valide com a equipe.'),
+            Text(switch (task) {
+              AiTask.ishikawa => 'Adicione hipóteses às categorias e escolha a causa prioritária com a equipe.',
+              AiTask.pdca => 'Use como roteiro. Registre a execução e os resultados reais antes de concluir.',
+              AiTask.plan => 'Escolha o que aplicar ao rascunho. Confira antes de salvar.',
+              _ => 'Sugestão da IA. Valide com a equipe.',
+            }),
             for (final entry in suggestion.entries) ...[
               const SizedBox(height: AppSpacing.md),
               Text(task.fields[entry.key]!,
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: AppSpacing.xs),
-              Text(entry.value),
-              if (widget.planFields.containsKey(entry.key))
+              Text(entry.key == 'methodCode'
+                  ? widget.methodTitles[entry.value]!
+                  : entry.value),
+              if (widget.fields.containsKey(entry.key))
                 TextButton(
                   key: Key('aiApply-${entry.key}'),
                   onPressed: widget.enabled ? () => _apply(entry.key, entry.value) : null,
-                  child: Text('Usar ${task.fields[entry.key]!.toLowerCase()}'),
+                  child: Text(switch (task) {
+                    AiTask.ishikawa => 'Adicionar em ${task.fields[entry.key]}',
+                    AiTask.pdca => 'Usar em ${task.fields[entry.key]}',
+                    _ => 'Usar ${task.fields[entry.key]!.toLowerCase()}',
+                  }),
                 ),
+            ],
+            if (task == AiTask.recommend && widget.onOpenMethod != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(
+                key: const Key('aiOpenMethod'),
+                onPressed: () => widget.onOpenMethod!(suggestion['methodCode']!),
+                child: const Text('Abrir método sugerido'),
+              ),
             ],
             const SizedBox(height: AppSpacing.sm),
             TextButton(

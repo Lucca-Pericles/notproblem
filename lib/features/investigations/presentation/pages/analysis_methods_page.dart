@@ -6,6 +6,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/app_shell.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
+import '../../../ai_assistant/domain/ai_repository.dart';
+import '../../../ai_assistant/presentation/ai_suggestions.dart';
 import '../../domain/analysis_method.dart';
 import '../../domain/analysis_method_catalog.dart';
 import '../../domain/method_application_repository.dart';
@@ -27,6 +29,7 @@ class AnalysisMethodsPage extends StatefulWidget {
   const AnalysisMethodsPage({
     required this.occurrenceId,
     this.readOnly = false,
+    this.aiRepository,
     this.catalogRepository,
     this.applicationRepository,
     super.key,
@@ -34,6 +37,7 @@ class AnalysisMethodsPage extends StatefulWidget {
 
   final String occurrenceId;
   final bool readOnly;
+  final AiRepository? aiRepository;
   final MethodCatalogRepository? catalogRepository;
   final MethodApplicationRepository? applicationRepository;
 
@@ -199,11 +203,32 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
                         ),
                       if (!_isCatalogOverview)
                         const SizedBox(height: AppSpacing.lg),
+                      if (!_isCatalogOverview &&
+                          activeMethods.isNotEmpty &&
+                          widget.aiRepository != null) ...[
+                        AiSuggestions(
+                          key: ValueKey(_situation),
+                          repository: widget.aiRepository!,
+                          request: AiRequest.recommend(
+                            widget.occurrenceId,
+                            _situation.name,
+                          ),
+                          enabled: true,
+                          methodTitles: {
+                            for (final method in activeMethods)
+                              method.code: method.title,
+                          },
+                          onOpenMethod: (code) => _open(
+                            activeMethods.firstWhere((m) => m.code == code),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
                       if (!_isCatalogOverview && recommendations.isEmpty)
                         const Padding(
                           padding: EdgeInsets.only(bottom: AppSpacing.md),
                           child: Text(
-                            'Não há método ativo cadastrado para esta situação. Escolha manualmente abaixo.',
+                            'Não há uma recomendação padrão para esta situação. Consulte os métodos disponíveis abaixo.',
                           ),
                         ),
                       LayoutBuilder(
@@ -271,6 +296,7 @@ class _AnalysisMethodsPageState extends State<AnalysisMethodsPage> {
       arguments: GuidedAnalysisArguments(
         occurrenceId: widget.occurrenceId,
         method: method,
+        readOnly: widget.readOnly,
       ),
     );
   }

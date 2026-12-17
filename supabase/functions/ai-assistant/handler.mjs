@@ -8,7 +8,31 @@ const cors = {
   "Cache-Control": "no-store",
 };
 
+const situations = {
+  recurringProblem: "Problema recorrente",
+  manyCauses: "Muitas causas possíveis",
+  lackOfIdeas: "Falta de ideias ou alternativas",
+  flawedProcess: "Processo com falhas",
+  needToTestImprovements: "Necessidade de testar melhorias",
+  lackOfPrioritization: "Falta de organização das prioridades",
+};
+const executable = ["five_whys", "ishikawa", "pdca", "prioritization_matrix"];
+const categories = ["people", "processes", "machines", "materials", "measurements", "environment"];
+const stages = ["plan", "do", "check", "act"];
+
 const tasks = {
+  recommend: {
+    instruction: "Escolha um único método da lista disponível considerando a situação e os fatos da ocorrência. Retorne o código exato em methodCode. Justifique a escolha em reason e indique um primeiro passo concreto em firstStep.",
+    fields: { methodCode: 32, reason: 450, firstStep: 300 },
+  },
+  ishikawa: {
+    instruction: "Para o diagrama de Ishikawa, proponha uma hipótese curta e verificável por categoria pertinente. Considere o problema e as causas já registradas. Não repita causas nem escolha a prioritária. Use uma causa por campo, sem vírgulas. Deixe o campo vazio se faltar base e ofereça pelo menos uma hipótese.",
+    fields: Object.fromEntries(categories.map((key) => [key, 240])),
+  },
+  pdca: {
+    instruction: "Ajude a elaborar as etapas do PDCA com base no rascunho. Em plan proponha uma mudança e uma meta, em do um teste pequeno, em check um indicador e como compará-lo, em act uma decisão condicional. Respeite o que a equipe já informou. Use o infinitivo para ações propostas e nunca invente execução, medições ou resultados.",
+    fields: Object.fromEntries(stages.map((key) => [key, 500])),
+  },
   question: {
     instruction: "Formule uma pergunta curta para o próximo porquê, levando em conta as respostas anteriores. Se a última for vaga, peça um fato observável. Não responda pela equipe. Sugira uma evidência a consultar.",
     fields: { question: 320, evidence: 320 },
@@ -31,6 +55,11 @@ function validRequest(input) {
   if (!input || !validId(input.occurrenceId) ||
       typeof input.task !== "string" || !Object.hasOwn(tasks, input.task)) return false;
   switch (input.task) {
+    case "recommend":
+      return typeof input.situation === "string" && Object.hasOwn(situations, input.situation);
+    case "ishikawa":
+    case "pdca":
+      return validId(input.analysisId);
     case "question":
       return Number.isInteger(input.step) && input.step >= 1 && input.step <= 5;
     case "plan":
@@ -40,6 +69,22 @@ function validRequest(input) {
   }
 }
 
+// Restringe o rascunho aos campos do método, mesmo quando o JSON contém chaves extras.
+function guidedDraft(task, answers) {
+  const text = (value) => typeof value === "string" ? value.trim().slice(0, 4000) : "";
+  if (task === "pdca") {
+    return Object.fromEntries(stages.map((key) => [key, text(answers?.[key])]));
+  }
+  const causes = {};
+  for (const key of categories) {
+    const entries = answers?.causes?.[key];
+    causes[key] = Array.isArray(entries)
+      ? entries.slice(0, 12).map(text).filter(Boolean).join(", ").slice(0, 2000)
+      : "";
+  }
+  return { problem: text(answers?.problem), causes };
+}
+
 // Use apenas o JWT do solicitante nas leituras. O PostgREST aplica as políticas RLS.
 async function readContext(input, db) {
   const where = "occurrence_id=eq." + input.occurrenceId;
@@ -47,10 +92,26 @@ async function readContext(input, db) {
     const rows = await db(table + "?select=" + columns + "&" + filters + "&limit=1");
     return rows[0];
   }
+  const status = input.task === "recommend" ? "in.(registered,investigating)" : "eq.investigating";
   const occurrence = await one("occurrences", "title,context,impact",
-    "id=eq." + input.occurrenceId + "&status=eq.investigating");
+    "id=eq." + input.occurrenceId + "&status=" + status);
   if (!occurrence) return null;
   const context = { occurrence };
+  if (input.task === "recommend") {
+    const rows = await db("analysis_methods?select=code,title,purpose&archived_at=is.null");
+    const methods = rows.filter((row) => executable.includes(row.code));
+    if (!methods.length) return null;
+    return { occurrence, situation: situations[input.situation], methods };
+  }
+  if (input.task === "ishikawa" || input.task === "pdca") {
+    const active = await one("analysis_methods", "code",
+      "code=eq." + input.task + "&archived_at=is.null");
+    if (!active) return null;
+    const draft = await one("method_applications", "answers", where +
+      "&id=eq." + input.analysisId + "&method_code=eq." + input.task + "&status=eq.draft");
+    if (!draft) return null;
+    return { occurrence, draft: guidedDraft(input.task, draft.answers) };
+  }
   let { analysisId, source } = input;
   if (input.task === "review") {
     const plan = await one("action_plans",
@@ -88,6 +149,9 @@ async function generate(task, context, key, send) {
   for (const [field, limit] of Object.entries(task.fields)) {
     properties[field] = { type: "string", description: "Máximo de " + limit + " caracteres." };
   }
+  if (task === tasks.recommend) {
+    properties.methodCode.enum = context.methods.map((method) => method.code);
+  }
   const response = await send(
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
     {
@@ -117,11 +181,20 @@ async function generate(task, context, key, send) {
     .map((p) => p.text).join(""));
   const output = {};
   for (const [field, limit] of Object.entries(task.fields)) {
-    const value = result[field];
+    let value = result[field];
+    if (task === tasks.ishikawa && typeof value === "string") {
+      // O formulário separa causas por vírgula. Uma hipótese deve virar um único item.
+      value = value.replace(/[,\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+      if (!value) continue;
+    }
     if (typeof value !== "string" || value.trim().length < 2 || value.length > limit) {
       throw new Error("invalid response");
     }
     output[field] = value.trim();
+  }
+  if (!Object.keys(output).length ||
+      (task === tasks.recommend && !properties.methodCode.enum.includes(output.methodCode))) {
+    throw new Error("invalid suggestion");
   }
   return output;
 }

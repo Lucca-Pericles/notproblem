@@ -29,7 +29,13 @@ class SupabaseAiRepository implements AiRepository {
     if (data is! Map) throw const FormatException();
     final result = <String, String>{};
     for (final field in task.fields.keys) {
+      if (task == AiTask.ishikawa && !data.containsKey(field)) continue;
       final value = data[field];
+      if (task == AiTask.ishikawa &&
+          value is String &&
+          (value.contains(',') || value.length > 240)) {
+        throw const FormatException();
+      }
       if (value is! String ||
           value.trim().length < 2 ||
           value.length > (field == 'indicator' ? 500 : 4000)) {
@@ -37,6 +43,7 @@ class SupabaseAiRepository implements AiRepository {
       }
       result[field] = value.trim();
     }
+    if (result.isEmpty) throw const FormatException();
     return result;
   }
 }

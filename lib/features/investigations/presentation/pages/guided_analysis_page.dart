@@ -7,6 +7,8 @@ import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../actions/presentation/action_route_arguments.dart';
+import '../../../ai_assistant/domain/ai_repository.dart';
+import '../../../ai_assistant/presentation/ai_suggestions.dart';
 import '../../domain/analysis_method_catalog.dart';
 import '../../domain/ishikawa_analysis.dart';
 import '../../domain/method_application.dart';
@@ -18,20 +20,24 @@ class GuidedAnalysisArguments {
   const GuidedAnalysisArguments({
     required this.occurrenceId,
     required this.method,
+    this.readOnly = false,
   });
 
   final String occurrenceId;
   final AnalysisMethodCatalogEntry method;
+  final bool readOnly;
 }
 
 class GuidedAnalysisPage extends StatefulWidget {
   const GuidedAnalysisPage({
     required this.arguments,
+    this.aiRepository,
     this.repository,
     super.key,
   });
 
   final GuidedAnalysisArguments arguments;
+  final AiRepository? aiRepository;
   final MethodApplicationRepository? repository;
 
   @override
@@ -126,6 +132,7 @@ class _GuidedAnalysisPageState extends State<GuidedAnalysisPage> {
         applicationId: application.id,
       );
     }
+    final assistant = _assistant(application);
     return SectionCard(
       title: switch (widget.arguments.method.code) {
         'ishikawa' => 'Causas por categoria',
@@ -137,6 +144,10 @@ class _GuidedAnalysisPageState extends State<GuidedAnalysisPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (assistant != null) ...[
+              assistant,
+              const SizedBox(height: AppSpacing.md),
+            ],
             _buildFields(),
             const SizedBox(height: AppSpacing.lg),
             Wrap(
@@ -161,6 +172,29 @@ class _GuidedAnalysisPageState extends State<GuidedAnalysisPage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget? _assistant(MethodApplication application) {
+    final repository = widget.aiRepository;
+    final args = widget.arguments;
+    if (repository == null || args.readOnly || !args.method.isActive) {
+      return null;
+    }
+    final request = switch (args.method.code) {
+      'ishikawa' => AiRequest.ishikawa(args.occurrenceId, application.id),
+      'pdca' => AiRequest.pdca(args.occurrenceId, application.id),
+      _ => null,
+    };
+    if (request == null) return null;
+    return AiSuggestions(
+      key: ObjectKey(application),
+      repository: repository,
+      request: request,
+      enabled: !_saving,
+      fields: {
+        for (final field in request.task.fields.keys) field: _controller(field),
+      },
     );
   }
 
