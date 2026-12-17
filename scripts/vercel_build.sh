@@ -42,6 +42,7 @@ echo "==> flutter pub get"
 flutter pub get
 
 DEFINES=(
+  "--dart-define=AI_ENABLED=${AI_ENABLED:-false}"
   "--dart-define=SUPABASE_URL=${SUPABASE_URL}"
   "--dart-define=SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"
 )

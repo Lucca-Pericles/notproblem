@@ -51,6 +51,42 @@ flutter run --dart-define-from-file=config/dev.json
 O comando `flutter create .` adiciona Android, iOS, Web, Windows, macOS e Linux
 sem substituir a pasta `lib`.
 
+## Assistente de investigação com Gemini (opcional)
+
+O assistente fica desativado por padrão. O fluxo manual não depende dele.
+Cada solicitação parte de um botão e usa a sessão do usuário. A função
+`ai-assistant` lê os dados salvos pelas políticas RLS e envia ao Gemini
+3.1 Flash-Lite o título, o contexto, o impacto e os seguintes dados da etapa.
+
+- Nos 5 Porquês, envia apenas as respostas anteriores. A pergunta original
+  continua visível e a resposta fica a cargo da equipe.
+- No plano, envia as cinco respostas ou o resumo da análise escolhida.
+  O usuário aplica cada campo separadamente e confirma substituições.
+- Na revisão, inclui a causa, a ação, o resultado esperado e o indicador
+  do rascunho salvo. Concluir a investigação continua sendo uma ação manual.
+
+Os campos livres podem conter informações sensíveis. Revise a política de
+dados da equipe antes de habilitar o envio. A função não registra os textos
+nem envia os IDs, o campo de responsável ou o prazo ao modelo.
+
+### Ativação em ambiente de teste
+
+1. Aplique as migrações do projeto até `202612170001_limit_ai_requests.sql`.
+2. Cadastre `GEMINI_API_KEY` em **Edge Functions → Secrets** no Supabase.
+   A chave é exclusiva do servidor. Mantenha-a fora do Flutter e da Vercel.
+3. No projeto Supabase vinculado, execute `supabase functions deploy ai-assistant`
+   mantendo a verificação de JWT habilitada.
+4. Defina `"AI_ENABLED": true` em `config/dev.json` e reinicie o Flutter com
+   `--dart-define-from-file=config/dev.json`. Para o build da Vercel, configure
+   `AI_ENABLED=true` e gere um novo build.
+
+O limite é de 20 tentativas por conta por dia, com renovação à meia-noite
+em São Paulo. Falhas após a reserva também contam. Para validar, use
+`node --test supabase/tests/ai_assistant.test.mjs`, `flutter test` e, no
+Supabase local migrado, `psql -v ON_ERROR_STOP=1 -f supabase/tests/ai_usage.sql`.
+Teste com uma ocorrência fictícia e confira o rascunho antes e depois de
+dispensar uma sugestão.
+
 ## Configurar autenticação e banco
 
 1. Crie um projeto gratuito no Supabase.

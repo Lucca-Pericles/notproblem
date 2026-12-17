@@ -1,4 +1,5 @@
 abstract final class AppConfig {
+  static const aiEnabled = bool.fromEnvironment('AI_ENABLED');
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',

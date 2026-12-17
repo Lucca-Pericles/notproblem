@@ -9,6 +9,8 @@ import '../features/actions/domain/action_follow_up_repository.dart';
 import '../features/actions/domain/action_plan_repository.dart';
 import '../features/actions/presentation/pages/action_follow_up_page.dart';
 import '../features/actions/presentation/action_route_arguments.dart';
+import '../features/ai_assistant/data/supabase_ai_repository.dart';
+import '../features/ai_assistant/domain/ai_repository.dart';
 import '../features/auth/data/supabase_auth_repository.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/presentation/controllers/auth_controller.dart';
@@ -48,6 +50,7 @@ import 'app_routes.dart';
 
 class AgileKnowledgeApp extends StatefulWidget {
   const AgileKnowledgeApp({
+    this.aiRepository,
     this.authRepository,
     this.occurrenceRepository,
     this.fiveWhysRepository,
@@ -62,6 +65,7 @@ class AgileKnowledgeApp extends StatefulWidget {
     super.key,
   });
 
+  final AiRepository? aiRepository;
   final AuthRepository? authRepository;
   final OccurrenceRepository? occurrenceRepository;
   final FiveWhysRepository? fiveWhysRepository;
@@ -80,6 +84,7 @@ class AgileKnowledgeApp extends StatefulWidget {
 
 class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
   AuthController? _authController;
+  AiRepository? _aiRepository;
   OccurrenceRepository? _occurrenceRepository;
   FiveWhysRepository? _fiveWhysRepository;
   MethodCatalogRepository? _methodCatalogRepository;
@@ -94,6 +99,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
   void initState() {
     super.initState();
 
+    _aiRepository = widget.aiRepository;
     final repository = widget.authRepository;
     if (repository != null) {
       _authController = AuthController(repository);
@@ -107,6 +113,9 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
       _historyRepository = widget.historyRepository;
       _dashboardRepository = widget.dashboardRepository;
     } else if (AppConfig.hasSupabaseCredentials) {
+      if (AppConfig.aiEnabled) {
+        _aiRepository ??= SupabaseAiRepository(Supabase.instance.client);
+      }
       _authController = AuthController(
         SupabaseAuthRepository(Supabase.instance.client),
         emailConfirmationRedirectUrl: AppConfig.emailConfirmationRedirectUrl,
@@ -242,6 +251,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
               applicationRepository: _methodApplicationRepository,
             )
           : InvestigationPage(
+              aiRepository: _aiRepository,
               occurrenceId: investigationOccurrenceId,
               occurrenceRepository: _occurrenceRepository,
               fiveWhysRepository: _fiveWhysRepository,
@@ -260,6 +270,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           repository: _methodCatalogRepository,
         ),
       AppRoutes.investigationReview => InvestigationReviewPage(
+          aiRepository: _aiRepository,
           occurrenceId: settings.arguments as String? ?? '',
           occurrenceRepository: _occurrenceRepository,
           fiveWhysRepository: _fiveWhysRepository,
@@ -267,6 +278,7 @@ class _AgileKnowledgeAppState extends State<AgileKnowledgeApp> {
           actionPlanRepository: _actionPlanRepository,
         ),
       AppRoutes.actions => ActionFollowUpPage(
+          aiRepository: _aiRepository,
           occurrenceId: actionArguments.occurrenceId,
           investigationId: actionArguments.investigationId,
           methodApplicationId: actionArguments.methodApplicationId,

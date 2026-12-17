@@ -8,6 +8,8 @@ import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../../ai_assistant/domain/ai_repository.dart';
+import '../../../ai_assistant/presentation/ai_suggestions.dart';
 import '../../../occurrences/domain/occurrence.dart';
 import '../../../occurrences/domain/occurrence_repository.dart';
 import '../../../actions/presentation/action_route_arguments.dart';
@@ -17,12 +19,14 @@ import '../../domain/five_whys_repository.dart';
 class InvestigationPage extends StatefulWidget {
   const InvestigationPage({
     this.occurrenceId = '',
+    this.aiRepository,
     this.occurrenceRepository,
     this.fiveWhysRepository,
     super.key,
   });
 
   final String occurrenceId;
+  final AiRepository? aiRepository;
   final OccurrenceRepository? occurrenceRepository;
   final FiveWhysRepository? fiveWhysRepository;
 
@@ -166,6 +170,14 @@ class _InvestigationPageState extends State<InvestigationPage> {
       main: _QuestionCard(
         step: step,
         question: investigation.questionFor(step, _occurrence!.title),
+        assistant: widget.aiRepository == null
+            ? null
+            : AiSuggestions(
+                key: ValueKey(step),
+                repository: widget.aiRepository!,
+                request: AiRequest.question(widget.occurrenceId, step),
+                enabled: !_saving,
+              ),
         controller: _answerController,
         formKey: _answerFormKey,
         saving: _saving,
@@ -571,6 +583,7 @@ class _QuestionCard extends StatelessWidget {
   const _QuestionCard({
     required this.step,
     required this.question,
+    required this.assistant,
     required this.controller,
     required this.formKey,
     required this.saving,
@@ -580,6 +593,7 @@ class _QuestionCard extends StatelessWidget {
 
   final int step;
   final String question;
+  final Widget? assistant;
   final TextEditingController controller;
   final GlobalKey<FormState> formKey;
   final bool saving;
@@ -600,6 +614,10 @@ class _QuestionCard extends StatelessWidget {
               question,
               style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 30),
             ),
+            if (assistant != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              assistant!,
+            ],
             const SizedBox(height: AppSpacing.lg),
             TextFormField(
               key: const Key('fiveWhysAnswer'),

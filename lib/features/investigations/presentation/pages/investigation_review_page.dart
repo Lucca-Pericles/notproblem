@@ -9,6 +9,8 @@ import '../../../../shared/widgets/page_columns.dart';
 import '../../../../shared/widgets/page_header.dart';
 import '../../../../shared/widgets/section_card.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../../ai_assistant/domain/ai_repository.dart';
+import '../../../ai_assistant/presentation/ai_suggestions.dart';
 import '../../../actions/domain/action_plan.dart';
 import '../../../actions/domain/action_plan_repository.dart';
 import '../../../occurrences/domain/occurrence.dart';
@@ -22,6 +24,7 @@ import 'analysis_methods_page.dart';
 class InvestigationReviewPage extends StatefulWidget {
   const InvestigationReviewPage({
     required this.occurrenceId,
+    this.aiRepository,
     this.occurrenceRepository,
     this.fiveWhysRepository,
     this.methodApplicationRepository,
@@ -30,6 +33,7 @@ class InvestigationReviewPage extends StatefulWidget {
   });
 
   final String occurrenceId;
+  final AiRepository? aiRepository;
   final OccurrenceRepository? occurrenceRepository;
   final FiveWhysRepository? fiveWhysRepository;
   final MethodApplicationRepository? methodApplicationRepository;
@@ -360,6 +364,17 @@ class _InvestigationReviewPageState extends State<InvestigationReviewPage> {
                 : 'Para concluir, complete todas as etapas obrigatórias da investigação.',
           ),
           const SizedBox(height: AppSpacing.md),
+          if (widget.aiRepository != null &&
+              _isEditable &&
+              _analysisCompleted &&
+              _plan != null) ...[
+            AiSuggestions(
+              repository: widget.aiRepository!,
+              request: AiRequest.review(widget.occurrenceId, _plan!.id),
+              enabled: !_concluding,
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           FilledButton.icon(
             key: const Key('concludeInvestigation'),
             onPressed: _isReady && !_concluding ? _conclude : null,
